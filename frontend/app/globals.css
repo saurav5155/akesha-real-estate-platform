@@ -513,6 +513,11 @@ h1 em, h2 em { color: var(--gold-light); font-weight: 400; }
 .footer-bottom { display: flex; justify-content: space-between; gap: 18px; padding-block: 17px; border-top: 1px solid #292721; color: #777267; font-size: 9px; }
 .footer-bottom span:last-child { text-align: right; }
 
+.sticky-social-bar { position: fixed; z-index: 30; right: 22px; bottom: 32px; display: flex; flex-direction: column; gap: 8px; padding: 9px; border: 1px solid #51452e; border-radius: 28px; background: rgb(12 12 10 / 94%); box-shadow: 0 10px 32px rgb(0 0 0 / 32%); backdrop-filter: blur(12px); }
+.sticky-social-bar a { display: grid; width: 42px; height: 42px; place-items: center; border-radius: 50%; color: var(--gold-light); transition: color .2s ease, background .2s ease, transform .2s ease; }
+.sticky-social-bar a:hover, .sticky-social-bar a:focus-visible { transform: translateY(-2px); background: #302818; color: #fff2cb; outline: 2px solid var(--gold-light); outline-offset: 2px; }
+.sticky-social-bar svg { width: 21px; height: 21px; }
+
 @media (max-width: 900px) {
   .nav-row { gap: 17px; }
   .nav-row nav { gap: 14px; font-size: 11px; }
@@ -557,6 +562,8 @@ h1 em, h2 em { color: var(--gold-light); font-weight: 400; }
   .footer-brand { grid-column: 1 / -1; }
   .footer-bottom { flex-direction: column; }
   .footer-bottom span:last-child { text-align: left; }
+  .sticky-social-bar { right: 50%; bottom: max(12px, env(safe-area-inset-bottom)); flex-direction: row; gap: 6px; padding: 6px 9px; transform: translateX(50%); }
+  .sticky-social-bar a { width: 40px; height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

@@ -6,6 +6,7 @@ import { CategoryCard } from "@/components/public/CategoryCard";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { PropertyCard } from "@/components/public/PropertyCard";
 import { PropertyPhoto } from "@/components/public/PropertyPhoto";
+import { StickySocialBar } from "@/components/public/StickySocialBar";
 import { getCategories, getFeaturedProperties, getProperties, getWebsiteSettings, type Category, type PageResponse, type Property, type WebsiteSettings } from "@/lib/public-api";
 
 const defaultPhone = "+91 95551 04018";
@@ -191,6 +192,7 @@ export default function HomePage() {
         </div>
         <div className="site-width footer-bottom"><span>© {new Date().getFullYear()} Akesha Real Estate</span><span>Property listings are subject to availability and review.</span></div>
       </footer>
+      <StickySocialBar instagram={instagram} facebook={facebook} whatsapp={whatsapp} />
     </main>
   );
 }
