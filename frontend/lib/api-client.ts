@@ -14,6 +14,7 @@ function csrfCookie(): string | undefined {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!apiBaseUrl) throw new ApiError("The property service is not connected yet. Please contact Akesha Real Estate directly.", 0);
   const method = (init?.method ?? "GET").toUpperCase();
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");

@@ -8,21 +8,21 @@ export function PropertyCard({ property }: { property: Property }) {
 
   return (
     <article className="listing-card">
-      <Link className="listing-card-image" href={`/property/${encodeURIComponent(property.slug)}`}>
+      <Link className="listing-card-image" href={`/property?slug=${encodeURIComponent(property.slug)}`}>
         <PropertyPhoto source={photo} alt={property.title} width={720} />
         {property.featured && <span className="featured-badge">Featured</span>}
         <span className="offer-type-badge">{property.offerType === "SALE" ? "For sale" : property.offerType === "RENT" ? "For rent" : "For lease"}</span>
       </Link>
       <div className="listing-card-copy">
         <p className="listing-card-meta">{property.category.name} <span>·</span> {property.location}</p>
-        <h3><Link href={`/property/${encodeURIComponent(property.slug)}`}>{property.title}</Link></h3>
+        <h3><Link href={`/property?slug=${encodeURIComponent(property.slug)}`}>{property.title}</Link></h3>
         {property.shortDescription && <p className="listing-card-description">{property.shortDescription}</p>}
         {(property.bedrooms !== null || property.bathrooms !== null || property.area !== null) && <ul className="listing-card-facts" aria-label="Property details">
           {property.bedrooms !== null && <li><span aria-hidden="true">⌂</span>{property.bedrooms} {property.bedrooms === 1 ? "bed" : "beds"}</li>}
           {property.bathrooms !== null && <li><span aria-hidden="true">◌</span>{property.bathrooms} {property.bathrooms === 1 ? "bath" : "baths"}</li>}
           {property.area !== null && <li><span aria-hidden="true">↔</span>{new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(property.area)} {property.areaUnit?.toLowerCase()}</li>}
         </ul>}
-        <div className="listing-card-bottom"><strong>{formatPrice(property)}</strong><Link href={`/property/${encodeURIComponent(property.slug)}`} aria-label={`View ${property.title}`}>View details <span>↗</span></Link></div>
+        <div className="listing-card-bottom"><strong>{formatPrice(property)}</strong><Link href={`/property?slug=${encodeURIComponent(property.slug)}`} aria-label={`View ${property.title}`}>View details <span>↗</span></Link></div>
       </div>
     </article>
   );

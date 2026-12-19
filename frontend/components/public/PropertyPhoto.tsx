@@ -14,7 +14,8 @@ type Props = {
 export function PropertyPhoto({ source, alt, width, className, priority = false }: Props) {
   const [failed, setFailed] = useState(false);
   const isLocalAsset = source?.startsWith("/") ?? false;
-  const optimized = isLocalAsset ? source : imageKitUrl(source, width);
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+  const optimized = isLocalAsset ? `${basePath}${source}` : imageKitUrl(source, width);
   const srcSet = source && !isLocalAsset
     ? [360, 540, 720, 960, 1280, 1600]
         .map((candidateWidth) => `${imageKitUrl(source, candidateWidth)} ${candidateWidth}w`)

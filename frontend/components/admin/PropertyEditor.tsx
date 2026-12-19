@@ -55,7 +55,7 @@ export function PropertyEditor({ propertyId }: Props) {
       });
       setProperty(saved);
       setMessage("Property saved.");
-      if (!propertyId) router.replace(`/admin/properties/${saved.id}`);
+      if (!propertyId) window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/property?id=${saved.id}`);
     } catch (saveError) { setError(saveError instanceof Error ? saveError.message : "Could not save property."); }
     finally { setBusy(false); }
   }

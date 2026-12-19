@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CategoryCard } from "@/components/public/CategoryCard";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
 import { PropertyCard } from "@/components/public/PropertyCard";
 import { PropertyPhoto } from "@/components/public/PropertyPhoto";
-import { getCategories, getFeaturedProperties, getProperties, getWebsiteSettings, type Category, type Property } from "@/lib/public-api";
+import { getCategories, getFeaturedProperties, getProperties, getWebsiteSettings, type Category, type PageResponse, type Property, type WebsiteSettings } from "@/lib/public-api";
 
 const defaultPhone = "+91 95551 04018";
 const preferredCategoryOrder = ["residential", "commercial", "flats-apartments", "rental-properties", "warehouse"];
@@ -15,12 +17,6 @@ const categoryFallbacks: Record<string, string> = {
   "rental-properties": "/images/demo/demo-apartment-living.png",
   warehouse: "/images/demo/demo-commercial-showroom.png",
 };
-
-export const metadata: Metadata = {
-  title: "Akesha Real Estate | Find a property that defines your lifestyle",
-  description: "Explore available homes, apartments, commercial spaces and rentals with personal assistance from Akesha Real Estate in Patna, Bihar.",
-};
-export const dynamic = "force-dynamic";
 
 function coverOf(property: Property | undefined) {
   if (!property) return null;
@@ -40,10 +36,20 @@ function orderedCategories(categories: Category[] | null) {
   });
 }
 
-export default async function HomePage() {
-  const [categories, featured, listings, website] = await Promise.all([
-    getCategories(), getFeaturedProperties(), getProperties(undefined, 0, 6), getWebsiteSettings(),
-  ]);
+export default function HomePage() {
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [featured, setFeatured] = useState<PageResponse<Property> | null>(null);
+  const [listings, setListings] = useState<PageResponse<Property> | null>(null);
+  const [website, setWebsite] = useState<WebsiteSettings | null>(null);
+  useEffect(() => {
+    Promise.all([getCategories(), getFeaturedProperties(), getProperties(undefined, 0, 6), getWebsiteSettings()])
+      .then(([loadedCategories, loadedFeatured, loadedListings, loadedWebsite]) => {
+        setCategories(loadedCategories);
+        setFeatured(loadedFeatured);
+        setListings(loadedListings);
+        setWebsite(loadedWebsite);
+      });
+  }, []);
   const settings = website?.settings ?? {};
   const phoneDisplay = settings["public.contact.phone"] || defaultPhone;
   const phone = phoneDisplay.replace(/[^+\d]/g, "");

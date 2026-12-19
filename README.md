@@ -56,6 +56,10 @@ Set `MAX_IMAGES_PER_PROPERTY`, `MAX_VIDEOS_PER_PROPERTY`, `MAX_IMAGE_SIZE_BYTES`
 
 Production preparation and the current deployment boundary are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Docker Compose runs the full local stack; the production owner must provide hosted database, domain and secret-store access before a live deployment.
 
+## GitHub Pages preview
+
+The `main` branch includes a GitHub Actions workflow that statically exports and deploys the Next.js frontend to `https://saurav5155.github.io/akesha-real-estate-platform/`. Enable Pages for this repository with **Build and deployment → Source: GitHub Actions**. The Pages frontend does not run Spring Boot or PostgreSQL. Until the API is deployed, set no API URL and the public listing forms will show an unavailable state. After hosting the API, add a repository variable named `NEXT_PUBLIC_API_BASE_URL` containing its HTTPS API base ending in `/api`, and allow the Pages origin in Spring Boot CORS configuration. Admin operations, enquiries, owner submissions, and live listings need that backend.
+
 ## Runtime notes
 
 The backend build targets Java 21. Confirm `java --version` reports 21 before starting Spring Boot. The currently installed Java runtime on the development workstation may need to be upgraded. Backend migrations run automatically on startup through Flyway; Hibernate validates the schema rather than modifying it.

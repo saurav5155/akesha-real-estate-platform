@@ -1,13 +1,15 @@
-import type { Metadata } from "next";
+"use client";
+
+import { useEffect, useState } from "react";
 import { EnquiryForm } from "@/components/public/EnquiryForm";
-import { getCategories, getWebsiteSettings } from "@/lib/public-api";
+import { getCategories, getWebsiteSettings, type Category, type WebsiteSettings } from "@/lib/public-api";
 
-export const metadata: Metadata = { title: "Contact Akesha Real Estate", description: "Contact Akesha Real Estate in Patna, Bihar about buying, renting, selling or advertising property." };
-
-export const dynamic = "force-dynamic";
-
-export default async function ContactPage() {
-  const [categories, website] = await Promise.all([getCategories(), getWebsiteSettings()]);
+export default function ContactPage() {
+  const [categories, setCategories] = useState<Category[] | null>(null);
+  const [website, setWebsite] = useState<WebsiteSettings | null>(null);
+  useEffect(() => {
+    Promise.all([getCategories(), getWebsiteSettings()]).then(([loadedCategories, loadedWebsite]) => { setCategories(loadedCategories); setWebsite(loadedWebsite); });
+  }, []);
   const settings = website?.settings ?? {};
   const phone = settings["public.contact.phone"] || "+91 95551 04018";
   const tel = phone.replace(/[^+\d]/g, "");

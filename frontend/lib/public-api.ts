@@ -82,10 +82,10 @@ export type MediaUsageResponse = {
 export type WebsiteSettings = { settings: Record<string, string> };
 
 async function getPublic<T>(path: string): Promise<T | null> {
+  if (!apiBaseUrl) return null;
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 60 },
     });
     if (!response.ok) return null;
     return (await response.json()) as T;
