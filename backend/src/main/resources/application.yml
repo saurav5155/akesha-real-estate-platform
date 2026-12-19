@@ -1,0 +1,58 @@
+spring:
+  config:
+    import: optional:file:./.env[.properties]
+  application:
+    name: akesha-real-estate-api
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/akesha_real_estate}
+    username: ${DATABASE_USERNAME:akesha_app}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: always
+
+server:
+  port: ${SERVER_PORT:8080}
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${SESSION_COOKIE_SECURE:false}
+        same-site: lax
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+app:
+  frontend-origin: ${FRONTEND_ORIGIN:http://localhost:3000}
+
+security:
+  bootstrap:
+    username: ${ADMIN_BOOTSTRAP_USERNAME:}
+    password: ${ADMIN_BOOTSTRAP_PASSWORD:}
+
+imagekit:
+  public-key: ${IMAGEKIT_PUBLIC_KEY:}
+  private-key: ${IMAGEKIT_PRIVATE_KEY:}
+  url-endpoint: ${IMAGEKIT_URL_ENDPOINT:}
+  upload:
+    authorization-ttl-seconds: ${IMAGEKIT_UPLOAD_AUTH_TTL_SECONDS:600}
+    max-images-per-property: ${MAX_IMAGES_PER_PROPERTY:10}
+    max-videos-per-property: ${MAX_VIDEOS_PER_PROPERTY:3}
+    max-image-size-bytes: ${MAX_IMAGE_SIZE_BYTES:20971520}
+    max-video-size-bytes: ${MAX_VIDEO_SIZE_BYTES:104857600}
+    storage-alert-bytes: ${IMAGEKIT_STORAGE_ALERT_BYTES:3000000000}
