@@ -1,5 +1,7 @@
 # Deployment preparation
 
+> This guide describes the legacy Spring Boot/PostgreSQL container deployment. The approved Google backend target is documented in [GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md). Keep this route available for rollback until migration validation is complete.
+
 This repository is prepared for container-based deployment with Docker Compose. Nothing in this guide deploys the application, changes DNS, or configures a production provider account.
 
 ## Required production values

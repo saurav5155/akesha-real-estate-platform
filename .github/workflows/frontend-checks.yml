@@ -1,0 +1,44 @@
+name: Frontend validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "google-apps-script/**"
+      - ".github/workflows/frontend-checks.yml"
+  pull_request:
+    paths:
+      - "frontend/**"
+      - "google-apps-script/**"
+      - ".github/workflows/frontend-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      AUTH_SECRET: "ci-only-secret-not-for-deployment"
+      AUTH_GOOGLE_ID: "ci-client-id"
+      AUTH_GOOGLE_SECRET: "ci-client-secret"
+      GOOGLE_APPS_SCRIPT_URL: "https://script.google.com/macros/s/ci/exec"
+      GATEWAY_HMAC_SECRET: "ci-only-gateway-secret"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Check Apps Script syntax
+        working-directory: .
+        run: set -e; for file in google-apps-script/*.gs; do node --check < "$file"; done
+      - run: npm run build

@@ -16,7 +16,7 @@ export function ListingRequestForm({ categories }: { categories: Category[] }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setMessage(""); setError("");
     try {
-      await apiFetch("/listing-requests", { method: "POST", body: JSON.stringify({ ...form, categoryId: Number(form.categoryId), price: form.price ? Number(form.price) : null }) });
+      await apiFetch("/listing-requests", { method: "POST", body: JSON.stringify({ ...form, price: form.price ? Number(form.price) : null }) });
       setMessage("Your request has been submitted for review. Our team will contact you after checking the details."); setForm(blank);
     } catch (caught) { setError(caught instanceof Error ? caught.message : "We could not submit your request. Please try again."); }
     finally { setBusy(false); }

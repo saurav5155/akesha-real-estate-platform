@@ -3,14 +3,16 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import type { Category } from "@/lib/public-api";
+import { useAdminRole } from "@/lib/use-admin-role";
 
 type CategoryForm = { name: string; slug: string; description: string; active: boolean };
 const empty: CategoryForm = { name: "", slug: "", description: "", active: true };
 
 export default function AdminCategoriesPage() {
+  const role = useAdminRole();
   const [items, setItems] = useState<Category[]>([]);
   const [form, setForm] = useState<CategoryForm>(empty);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const refresh = useCallback(() => apiFetch<Category[]>("/admin/categories").then(setItems), []);
@@ -30,7 +32,7 @@ export default function AdminCategoriesPage() {
   }
 
   async function remove(category: Category) {
-    if (!window.confirm(`Delete ${category.name}? Categories linked to properties or customer interests cannot be removed.`)) return;
+    if (!window.confirm(`Deactivate ${category.name}? Existing property and customer records will be kept.`)) return;
     setBusy(true); setError("");
     try { await apiFetch<void>(`/admin/categories/${category.id}`, { method: "DELETE" }); await refresh(); if (selected === category.id) reset(); }
     catch (deleteError) { setError(deleteError instanceof Error ? deleteError.message : "Could not delete category."); }
@@ -45,6 +47,6 @@ export default function AdminCategoriesPage() {
       <label>Description<textarea maxLength={500} rows={3} value={form.description} onChange={(e) => field("description", e.target.value)} /></label>
       <label className="admin-checkbox"><input type="checkbox" checked={form.active} onChange={(e) => field("active", e.target.checked)} /> Active on public website</label>
       <div className="admin-form-footer"><button className="admin-button" disabled={busy}>{busy ? "Saving…" : selected ? "Save changes" : "Create category"}</button>{selected && <button type="button" className="admin-button admin-button-secondary" onClick={reset}>Cancel</button>}</div>
-    </form><div className="admin-panel admin-record-list"><h2>Current categories</h2>{items.map((category) => <article key={category.id}><div><strong>{category.name}</strong><small>/{category.slug} · {category.active ? "Active" : "Inactive"}</small></div><div className="admin-record-actions"><button type="button" onClick={() => edit(category)}>Edit</button><button type="button" onClick={() => void remove(category)} disabled={busy}>Delete</button></div></article>)}{items.length === 0 && <p className="admin-loading">No categories found.</p>}</div></div>
+    </form><div className="admin-panel admin-record-list"><h2>Current categories</h2>{items.map((category) => <article key={category.id}><div><strong>{category.name}</strong><small>/{category.slug} · {category.active ? "Active" : "Inactive"}</small></div><div className="admin-record-actions"><button type="button" onClick={() => edit(category)}>Edit</button>{role === "SUPER_ADMIN" && <button type="button" onClick={() => void remove(category)} disabled={busy}>{category.active ? "Deactivate" : "Disable"}</button>}</div></article>)}{items.length === 0 && <p className="admin-loading">No categories found.</p>}</div></div>
   </section>;
 }

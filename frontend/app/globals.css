@@ -106,8 +106,8 @@ h1 em, h2 em { color: var(--gold-light); font-weight: 400; }
 .catalog-title-row h1, .detail-heading h1 { margin: 0; font: 400 clamp(40px,5vw,58px)/1.08 Georgia,serif; letter-spacing: -.035em; }
 .catalog-intro { max-width: 550px; margin: 17px 0 0; color: #6f6b62; font-size: 13px; line-height: 1.8; }
 .category-pills { display: flex; gap: 9px; overflow-x: auto; margin: 35px 0 27px; padding-bottom: 9px; }
-.category-pills a { flex: 0 0 auto; border: 1px solid #d2ccbe; padding: 10px 14px; color: #5e5a51; font-size: 10px; }
-.category-pills a.active, .category-pills a:hover { border-color: #987636; background: #262116; color: #f5e3b2; }
+.category-pills a, .category-pills button { flex: 0 0 auto; border: 1px solid #d2ccbe; padding: 10px 14px; color: #5e5a51; font-size: 10px; background: transparent; cursor: pointer; }
+.category-pills a.active, .category-pills a:hover, .category-pills button.active, .category-pills button:hover { border-color: #987636; background: #262116; color: #f5e3b2; }
 .results-count { margin: 0 0 13px; color: #777267; font-size: 10px; }
 .property-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
 .featured-grid { margin-top: 25px; }

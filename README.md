@@ -1,6 +1,8 @@
 # Akesha Real Estate
 
-Responsive property listing and management application for Akesha Real Estate, Patna. The project uses a Next.js frontend, a Java 21 Spring Boot API, PostgreSQL, and ImageKit for media storage, optimization, and CDN delivery.
+Responsive property listing and management application for Akesha Real Estate, Patna. The approved target uses Next.js, Auth.js Google OAuth, a signed server-to-server Apps Script gateway, private Google Sheets, and ImageKit. The previous Spring Boot/PostgreSQL runtime remains available during migration and rollback.
+
+Migration setup: [docs/GOOGLE_BACKEND_SETUP.md](docs/GOOGLE_BACKEND_SETUP.md). Current implementation limits and external setup still required: [docs/MIGRATION_STATUS.md](docs/MIGRATION_STATUS.md).
 
 ## Repository layout
 
@@ -20,7 +22,9 @@ Responsive property listing and management application for Akesha Real Estate, P
 
 ## Local setup
 
-### Full stack with Docker
+### Legacy Spring Boot/PostgreSQL local stack
+
+The following Docker instructions are retained for rollback and migration validation. They do not run the new Google backend.
 
 1. Copy `.env.example` to `.env`; set a unique local `POSTGRES_PASSWORD` and temporary first-admin username/password.
 2. Add ImageKit values to the root `.env` if you want to use direct media uploads. The private key is passed to Spring Boot only.
@@ -36,19 +40,19 @@ The current implementation includes the Next.js customer site, public property/c
 
 The API specification and interactive UI are available at `http://localhost:8080/swagger-ui/index.html` after the backend starts. The OpenAPI JSON is at `http://localhost:8080/v3/api-docs`.
 
-## First admin account
+## Legacy password admin account
 
 There is no public admin registration. For the initial setup only, set `ADMIN_BOOTSTRAP_USERNAME` and `ADMIN_BOOTSTRAP_PASSWORD` in the backend runtime environment, then start Spring Boot. The backend creates the account if that username does not already exist and stores only a BCrypt password hash. Use a password of at least 12 characters and within BCrypt's 72-byte input limit. Remove both bootstrap variables after the account is created. If neither variable is set, no admin account is created.
 
 Admin authentication uses a server-side session and an `HttpOnly` session cookie. The frontend obtains a CSRF token from `GET /api/auth/csrf`, sends it with login/logout and other state-changing requests, and checks the session with `GET /api/auth/me`. Admin APIs require an authenticated `ADMIN` session.
 
-## Configuration and secrets
+## Legacy configuration and secrets
 
 Never commit `.env`, `.env.local`, database passwords, or ImageKit API credentials. `IMAGEKIT_PRIVATE_KEY` must only be configured in the Spring Boot runtime environment or a production secrets manager. Never use a `NEXT_PUBLIC_` variable for private credentials.
 
 For production, configure HTTPS and set `SESSION_COOKIE_SECURE=true`; replace local origins and database settings with the project owner's authorized deployment values.
 
-## ImageKit setup and operations
+## Legacy ImageKit setup and operations
 
 See [docs/IMAGEKIT_OPERATIONS.md](docs/IMAGEKIT_OPERATIONS.md) for account setup, upload flow, provider usage monitoring, current plan limits, and cost controls. ImageKit credentials belong in the Spring Boot environment only. The frontend uses a public key only in the authenticated upload flow and never receives the private key.
 
@@ -56,9 +60,9 @@ Set `MAX_IMAGES_PER_PROPERTY`, `MAX_VIDEOS_PER_PROPERTY`, `MAX_IMAGE_SIZE_BYTES`
 
 Production preparation and the current deployment boundary are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Docker Compose runs the full local stack; the production owner must provide hosted database, domain and secret-store access before a live deployment.
 
-## GitHub Pages preview
+## Previous GitHub Pages deployment
 
-The `main` branch includes a GitHub Actions workflow that statically exports and deploys the Next.js frontend to `https://saurav5155.github.io/akesha-real-estate-platform/`. Enable Pages for this repository with **Build and deployment → Source: GitHub Actions**. The Pages frontend does not run Spring Boot or PostgreSQL. Until the API is deployed, set no API URL and the public listing forms will show an unavailable state. After hosting the API, add a repository variable named `NEXT_PUBLIC_API_BASE_URL` containing its HTTPS API base ending in `/api`, and allow the Pages origin in Spring Boot CORS configuration. Admin operations, enquiries, owner submissions, and live listings need that backend.
+The prior static Pages build remains available until a new Vercel project is configured. The new Auth.js and Apps Script routes require a Next.js server and cannot be deployed as a static Pages export. The current GitHub Actions workflow now validates the app only; it does not change the production site.
 
 ## Runtime notes
 

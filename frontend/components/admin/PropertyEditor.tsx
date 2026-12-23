@@ -5,13 +5,15 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
 import { PropertyMediaManager } from "@/components/admin/PropertyMediaManager";
 import { apiFetch } from "@/lib/api-client";
+import { useAdminRole } from "@/lib/use-admin-role";
 import type { Category, Property, PropertyImage, PropertyVideo } from "@/lib/public-api";
 
-type Props = { propertyId?: number };
+type Props = { propertyId?: string };
 type FormState = { categoryId: string; title: string; slug: string; location: string; price: string; currency: string; shortDescription: string; description: string; offerType: "SALE" | "RENT" | "LEASE"; bedrooms: string; bathrooms: string; area: string; areaUnit: "SQFT" | "SQM" | "ACRE" | "HECTARE" };
 const blank: FormState = { categoryId: "", title: "", slug: "", location: "", price: "", currency: "INR", shortDescription: "", description: "", offerType: "SALE", bedrooms: "", bathrooms: "", area: "", areaUnit: "SQFT" };
 
 export function PropertyEditor({ propertyId }: Props) {
+  const role = useAdminRole();
   const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [form, setForm] = useState(blank);
@@ -42,7 +44,7 @@ export function PropertyEditor({ propertyId }: Props) {
     event.preventDefault(); setBusy(true); setError(""); setMessage("");
     const body = {
       ...form,
-      categoryId: Number(form.categoryId),
+      categoryId: form.categoryId,
       price: form.price ? Number(form.price) : null,
       bedrooms: form.bedrooms ? Number(form.bedrooms) : null,
       bathrooms: form.bathrooms ? Number(form.bathrooms) : null,
@@ -55,7 +57,7 @@ export function PropertyEditor({ propertyId }: Props) {
       });
       setProperty(saved);
       setMessage("Property saved.");
-      if (!propertyId) window.location.assign(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/property?id=${saved.id}`);
+      if (!propertyId) router.replace(`/admin/property?id=${saved.id}`);
     } catch (saveError) { setError(saveError instanceof Error ? saveError.message : "Could not save property."); }
     finally { setBusy(false); }
   }
@@ -91,7 +93,7 @@ export function PropertyEditor({ propertyId }: Props) {
   }
 
   async function deleteProperty() {
-    if (!property || !window.confirm(`Delete ${property.title}? This cannot be undone.`)) return;
+    if (!property || !window.confirm(`Archive ${property.title}? It will no longer appear on the public website.`)) return;
     setBusy(true); setError("");
     try {
       await apiFetch<void>(`/admin/properties/${property.id}`, { method: "DELETE" });
@@ -124,7 +126,7 @@ export function PropertyEditor({ propertyId }: Props) {
           <label className="full-field">Short description<textarea maxLength={500} rows={2} value={form.shortDescription} onChange={(e) => update("shortDescription", e.target.value)} /></label>
           <label className="full-field">Full description<textarea maxLength={10000} rows={6} value={form.description} onChange={(e) => update("description", e.target.value)} /></label>
         </div>
-        <div className="admin-form-footer"><button className="admin-button" type="submit" disabled={busy || categories.length === 0}>{busy ? "Saving…" : "Save property"}</button>{property && <><button className="admin-button admin-button-secondary" type="button" onClick={() => void toggleFeatured()} disabled={busy}>{property.featured ? "Remove featured" : "Feature on homepage"}</button><button className="admin-button admin-button-danger" type="button" onClick={() => void deleteProperty()} disabled={busy || property.images.length > 0 || property.videos.length > 0}>Delete property</button></>}</div>
+        <div className="admin-form-footer"><button className="admin-button" type="submit" disabled={busy || categories.length === 0}>{busy ? "Saving…" : "Save property"}</button>{property && <><button className="admin-button admin-button-secondary" type="button" onClick={() => void toggleFeatured()} disabled={busy}>{property.featured ? "Remove featured" : "Feature on homepage"}</button>{role === "SUPER_ADMIN" && <button className="admin-button admin-button-danger" type="button" onClick={() => void deleteProperty()} disabled={busy}>Archive property</button>}</>}</div>
       </form>
       {property && <>
         {(property.images.length > 0 || property.videos.length > 0) && <p className="media-help">Remove all property media before deleting this listing.</p>}

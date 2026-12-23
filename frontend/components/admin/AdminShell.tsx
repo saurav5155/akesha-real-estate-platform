@@ -1,18 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { apiFetch } from "@/lib/api-client";
+import { useEffect, useState } from "react";
+import { signOut } from "next-auth/react";
 
 export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>) {
-  const router = useRouter();
-
+  const [role, setRole] = useState<string>("");
+  useEffect(() => { fetch("/api/session", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((v) => setRole(v?.role ?? "")).catch(() => setRole("")); }, []);
   async function logout() {
-    try {
-      await apiFetch<void>("/auth/logout", { method: "POST" });
-    } finally {
-      router.replace("/admin/login");
-    }
+    await signOut({ redirect: true, redirectTo: "/admin/login" });
   }
 
   return (
@@ -27,7 +23,7 @@ export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>
             <Link href="/admin/categories">Categories</Link>
             <Link href="/admin/customers">Customers</Link>
             <Link href="/admin/enquiries">Enquiries</Link>
-            <Link href="/admin/website-settings">Website settings</Link>
+            {role === "SUPER_ADMIN" && <><Link href="/admin/website-settings">Website settings</Link><Link href="/admin/users">Administrators</Link></>}
             <button type="button" onClick={logout} className="font-medium text-[var(--brand)]">Log out</button>
           </nav>
         </div>

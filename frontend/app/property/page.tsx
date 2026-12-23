@@ -11,8 +11,7 @@ export default function PropertyDetailsPage() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     const slug = new URLSearchParams(window.location.search).get("slug");
-    if (!slug) { setLoading(false); return; }
-    getProperty(slug).then(setProperty).finally(() => setLoading(false));
+    Promise.resolve().then(async () => { if (slug) setProperty(await getProperty(slug)); }).finally(() => setLoading(false));
   }, []);
   if (loading) return <main className="catalog-page"><div className="site-width catalog-state" role="status">Loading property…</div></main>;
   if (!property) return <main className="catalog-page"><div className="site-width catalog-state"><h1>Property unavailable</h1><p>This listing may have been removed or is temporarily unavailable.</p><Link className="button button-dark" href="/properties">Browse properties</Link></div></main>;

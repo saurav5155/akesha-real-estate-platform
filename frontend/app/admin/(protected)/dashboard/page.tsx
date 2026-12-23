@@ -18,9 +18,9 @@ type Summary = {
   draftProperties?: number;
   archivedProperties?: number;
 };
-type Enquiry = { id: number; propertyTitle: string | null; contactName: string; mobileNumber: string; preferredCategoryName: string | null; preferredLocation: string | null; status: string; createdAt: string };
-type ListingRequest = { id: number; ownerName: string; mobileNumber: string; category: Category; title: string; location: string; status: string; createdAt: string };
-type Activity = { id: number; actorUsername: string | null; action: string; entityType: string; entityId: number | null; summary: string; createdAt: string };
+type Enquiry = { id: string; propertyTitle: string | null; contactName: string; mobileNumber: string; preferredCategoryName: string | null; preferredLocation: string | null; status: string; createdAt: string };
+type ListingRequest = { id: string; ownerName: string; mobileNumber: string; category: Category; title: string; location: string; status: string; createdAt: string };
+type Activity = { id: string; actorUsername: string | null; action: string; entityType: string; entityId: string | null; summary: string; createdAt: string };
 type PropertyFilter = "ALL" | "PUBLISHED" | "DRAFT" | "ARCHIVED";
 type PublicationStatus = NonNullable<Property["publicationStatus"]>;
 
@@ -53,7 +53,7 @@ export default function AdminDashboardPage() {
         apiFetch<PageResponse<Property>>(`/admin/properties?page=0&size=5&includeDemo=false${filter === "ALL" ? "" : `&publicationStatus=${filter}`}`),
         apiFetch<PageResponse<Enquiry>>("/admin/enquiries?page=0&size=5"),
         apiFetch<PageResponse<ListingRequest>>("/admin/listing-requests?status=PENDING&page=0&size=5"),
-        apiFetch<Activity[]>("/admin/dashboard/activity"),
+        apiFetch<PageResponse<Activity>>("/admin/dashboard/activity?page=0&size=5"),
       ] as const;
       const results = await Promise.allSettled(paths);
       if (!active) return;
@@ -63,7 +63,7 @@ export default function AdminDashboardPage() {
       if (results[2].status === "fulfilled") setProperties(results[2].value.content); else failures.push("Properties");
       if (results[3].status === "fulfilled") setEnquiries(results[3].value.content); else failures.push("Enquiries");
       if (results[4].status === "fulfilled") setRequests(results[4].value.content); else failures.push("Listing requests");
-      if (results[5].status === "fulfilled") setActivity(results[5].value); else failures.push("Activity");
+      if (results[5].status === "fulfilled") setActivity(results[5].value.content); else failures.push("Activity");
       setErrors(failures);
       setLoading(false);
     }

@@ -1,7 +1,5 @@
-const apiBaseUrl = process.env.API_INTERNAL_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api";
-
 export type Category = {
-  id: number;
+  id: string;
   name: string;
   slug: string;
   description: string | null;
@@ -10,7 +8,7 @@ export type Category = {
 };
 
 export type PropertyImage = {
-  id: number;
+  id: string;
   deliveryUrl: string;
   thumbnailUrl: string | null;
   fileName: string;
@@ -23,7 +21,7 @@ export type PropertyImage = {
 };
 
 export type PropertyVideo = {
-  id: number;
+  id: string;
   deliveryUrl: string;
   thumbnailUrl: string | null;
   fileName: string;
@@ -36,7 +34,7 @@ export type PropertyVideo = {
 };
 
 export type Property = {
-  id: number;
+  id: string;
   title: string;
   slug: string;
   category: Category;
@@ -82,10 +80,10 @@ export type MediaUsageResponse = {
 export type WebsiteSettings = { settings: Record<string, string> };
 
 async function getPublic<T>(path: string): Promise<T | null> {
-  if (!apiBaseUrl) return null;
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, {
+    const response = await fetch(`/api/backend${path}`, {
       headers: { Accept: "application/json" },
+      cache: "no-store",
     });
     if (!response.ok) return null;
     return (await response.json()) as T;
@@ -106,9 +104,10 @@ export function getCategory(slug: string) {
   return getPublic<Category>(`/categories/${encodeURIComponent(slug)}`);
 }
 
-export function getProperties(categorySlug?: string, page = 0, size = 12) {
+export function getProperties(categorySlug?: string, page = 0, size = 12, filters: { location?: string; minPrice?: string; maxPrice?: string; offerType?: string } = {}) {
   const params = new URLSearchParams({ page: String(page), size: String(size) });
   if (categorySlug) params.set("categorySlug", categorySlug);
+  Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
   return getPublic<PageResponse<Property>>(`/properties?${params.toString()}`);
 }
 

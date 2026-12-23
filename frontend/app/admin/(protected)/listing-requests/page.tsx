@@ -5,7 +5,7 @@ import Link from "next/link";
 import { apiFetch } from "@/lib/api-client";
 import type { PageResponse } from "@/lib/public-api";
 
-type RequestItem = { id: number; ownerName: string; mobileNumber: string; category: { name: string }; offerType: "SALE" | "RENT" | "LEASE"; title: string; location: string; price: number | null; description: string | null; status: "PENDING" | "APPROVED" | "REJECTED"; reviewNote: string | null; createdPropertyId: number | null; createdAt: string };
+type RequestItem = { id: string; ownerName: string; mobileNumber: string; category: { name: string }; offerType: "SALE" | "RENT" | "LEASE"; title: string; location: string; price: number | null; description: string | null; status: "PENDING" | "APPROVED" | "REJECTED"; reviewNote: string | null; createdPropertyId: string | null; createdAt: string };
 const label = (type: RequestItem["offerType"]) => type === "SALE" ? "For sale" : type === "RENT" ? "For rent" : "For lease";
 
 export default function ListingRequestsPage() {
@@ -13,7 +13,7 @@ export default function ListingRequestsPage() {
   const [status, setStatus] = useState("PENDING");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState<number | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     const query = status === "ALL" ? "" : `&status=${status}`;
     const result = await apiFetch<PageResponse<RequestItem>>(`/admin/listing-requests?page=0&size=50${query}`);

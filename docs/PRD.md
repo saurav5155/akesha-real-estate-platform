@@ -2,11 +2,13 @@
 
 ## Product Requirements Document (PRD)
 
-**Version:** 1.4  
+**Version:** 1.5 (Google backend migration addendum)
 **Status:** Approved technology, media architecture and moderated owner submissions  
 **Project:** Property Listing and Management Website  
 **Business:** Akesha Real Estate  
 **Business Location:** Patna, Bihar, India
+
+> **Architecture update:** The approved Google backend migration replaces the Spring Boot/PostgreSQL runtime with Next.js server routes, Google Apps Script and private Google Sheets, while retaining ImageKit. This migration addendum supersedes the Spring/PostgreSQL hosting and API architecture described below. See [GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md). Keep the existing Spring Boot/PostgreSQL system until data migration and production verification are complete.
 
 ---
 

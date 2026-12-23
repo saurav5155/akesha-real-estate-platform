@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { ApiError, apiFetch } from "@/lib/api-client";
+import { useAdminRole } from "@/lib/use-admin-role";
 import type { PropertyImage, PropertyVideo } from "@/lib/public-api";
 
 type Auth = {
@@ -21,13 +22,14 @@ type Auth = {
 type MediaResponse = { images: PropertyImage[]; videos: PropertyVideo[] };
 
 type Props = {
-  propertyId: number;
+  propertyId: string;
   images: PropertyImage[];
   videos: PropertyVideo[];
   onChange: (media: MediaResponse) => void;
 };
 
 export function PropertyMediaManager({ propertyId, images, videos, onChange }: Props) {
+  const role = useAdminRole();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -94,12 +96,12 @@ export function PropertyMediaManager({ propertyId, images, videos, onChange }: P
     }
   }
 
-  async function remove(type: "IMAGE" | "VIDEO", id: number) {
+  async function remove(type: "IMAGE" | "VIDEO", id: string) {
     setBusy(true);
     setMessage("");
     try {
       await apiFetch<void>(`/admin/media/${type}/${id}`, { method: "DELETE" });
-      onChange(await apiFetch<MediaResponse>(`/properties/${propertyId}/media`));
+      onChange({ images: images.filter((item) => item.id !== id), videos: videos.filter((item) => item.id !== id) });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Media could not be deleted.");
     } finally {
@@ -107,12 +109,11 @@ export function PropertyMediaManager({ propertyId, images, videos, onChange }: P
     }
   }
 
-  async function updateMedia(type: "IMAGE" | "VIDEO", id: number, displayOrder: number, primary: boolean) {
+  async function updateMedia(type: "IMAGE" | "VIDEO", id: string, displayOrder: number, primary: boolean) {
     setBusy(true);
     setMessage("");
     try {
-      await apiFetch<void>(`/admin/media/${type}/${id}`, { method: "PUT", body: JSON.stringify({ displayOrder, primary }) });
-      onChange(await apiFetch<MediaResponse>(`/properties/${propertyId}/media`));
+      onChange(await apiFetch<MediaResponse>(`/admin/media/${type}/${id}`, { method: "PUT", body: JSON.stringify({ displayOrder, primary }) }));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Media order could not be updated.");
     } finally {
@@ -130,8 +131,8 @@ export function PropertyMediaManager({ propertyId, images, videos, onChange }: P
       <p className="media-help">File size, type and per-property limits are configured on the backend. Upload authorization is generated there, and ImageKit assets are verified before they’re added here.</p>
       {message && <p className="admin-message" role="status">{message}</p>}
       <div className="admin-media-grid">
-        {images.map((image) => <article key={`image-${image.id}`} className="admin-media-item"><Image src={image.thumbnailUrl ?? image.deliveryUrl} alt={image.fileName} width={240} height={160} unoptimized /><div><span>{image.primary ? "Primary photo" : `Photo · order ${image.displayOrder + 1}`}</span><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, image.displayOrder, !image.primary)}>{image.primary ? "Primary" : "Make primary"}</button><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, Math.max(0, image.displayOrder - 1), image.primary)}>↑</button><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, image.displayOrder + 1, image.primary)}>↓</button><button type="button" disabled={busy} onClick={() => void remove("IMAGE", image.id)}>Delete</button></div></article>)}
-        {videos.map((video) => <article key={`video-${video.id}`} className="admin-media-item"><Image src={video.thumbnailUrl ?? "/images/property-fallback.svg"} alt={`Poster for ${video.fileName}`} width={240} height={160} unoptimized /><div><span>Video · order {video.displayOrder + 1}</span><button type="button" disabled={busy} onClick={() => void updateMedia("VIDEO", video.id, Math.max(0, video.displayOrder - 1), false)}>↑</button><button type="button" disabled={busy} onClick={() => void updateMedia("VIDEO", video.id, video.displayOrder + 1, false)}>↓</button><button type="button" disabled={busy} onClick={() => void remove("VIDEO", video.id)}>Delete</button></div></article>)}
+        {images.map((image) => <article key={`image-${image.id}`} className="admin-media-item"><Image src={image.thumbnailUrl ?? image.deliveryUrl} alt={image.fileName} width={240} height={160} unoptimized /><div><span>{image.primary ? "Primary photo" : `Photo · order ${image.displayOrder + 1}`}</span><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, image.displayOrder, !image.primary)}>{image.primary ? "Primary" : "Make primary"}</button><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, Math.max(0, image.displayOrder - 1), image.primary)}>↑</button><button type="button" disabled={busy} onClick={() => void updateMedia("IMAGE", image.id, image.displayOrder + 1, image.primary)}>↓</button><button type="button" disabled={busy || role !== "SUPER_ADMIN"} onClick={() => void remove("IMAGE", image.id)}>Delete</button></div></article>)}
+        {videos.map((video) => <article key={`video-${video.id}`} className="admin-media-item"><Image src={video.thumbnailUrl ?? "/images/property-fallback.svg"} alt={`Poster for ${video.fileName}`} width={240} height={160} unoptimized /><div><span>Video · order {video.displayOrder + 1}</span><button type="button" disabled={busy} onClick={() => void updateMedia("VIDEO", video.id, Math.max(0, video.displayOrder - 1), false)}>↑</button><button type="button" disabled={busy} onClick={() => void updateMedia("VIDEO", video.id, video.displayOrder + 1, false)}>↓</button><button type="button" disabled={busy || role !== "SUPER_ADMIN"} onClick={() => void remove("VIDEO", video.id)}>Delete</button></div></article>)}
       </div>
     </section>
   );
