@@ -1,3 +1,6 @@
+# Port 3001 avoids other local apps on 3000. Google OAuth needs the matching callback URL registered.
+param([ValidateRange(1024, 65535)][int]$Port = 3001)
+
 $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -34,7 +37,16 @@ if (-not (Test-Path (Join-Path $frontendDirectory "node_modules"))) {
     if ($LASTEXITCODE -ne 0) { throw "npm ci failed. Check the npm error above and try again." }
 }
 
-Write-Host "Starting Akesha Real Estate at http://localhost:3000" -ForegroundColor Green
+if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) {
+    throw "Port $Port is already in use. Choose another with: .\start-local.ps1 -Port <number>"
+}
+
+# Applies to this run only; .env.local is not changed.
+$env:PORT = "$Port"
+$env:NEXT_PUBLIC_SITE_URL = "http://localhost:$Port"
+
+Write-Host "Starting Akesha Real Estate at http://localhost:$Port" -ForegroundColor Green
+Write-Host "Google sign-in needs this authorized redirect URI: http://localhost:$Port/api/auth/callback/google" -ForegroundColor DarkGray
 Write-Host "Press Ctrl+C to stop the local server." -ForegroundColor DarkGray
 & npm run dev
 exit $LASTEXITCODE

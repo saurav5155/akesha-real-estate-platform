@@ -1,5 +1,5 @@
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly code?: string) {
     super(message);
     this.name = "ApiError";
   }
@@ -18,8 +18,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { message?: string; detail?: string } | null;
-    throw new ApiError(body?.message ?? body?.detail ?? `API request failed with status ${response.status}`, response.status);
+    const body = await response.json().catch(() => null) as { message?: string; detail?: string; code?: string } | null;
+    throw new ApiError(body?.message ?? body?.detail ?? `API request failed with status ${response.status}`, response.status, body?.code);
   }
 
   if (response.status === 204) return undefined as T;

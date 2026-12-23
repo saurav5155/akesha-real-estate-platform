@@ -30,7 +30,9 @@ The script exposes only a health check and public reads through `doGet`. Busines
 In Google Cloud Console, create a Web OAuth client for the production Vercel hostname and local development hostname. Add the exact callback URLs:
 
 - `https://YOUR_HOST/api/auth/callback/google`
-- `http://localhost:3000/api/auth/callback/google`
+- `http://localhost:3001/api/auth/callback/google` (default for `start-local.ps1`)
+
+Port 3001 avoids clashing with other local apps on 3000. Add this URI alongside any existing ones; do not remove a callback that is still in use. To use another port, run `./start-local.ps1 -Port <number>` and register that exact callback too. Open the site as `localhost`, not `127.0.0.1`, because Google matches the callback exactly.
 
 Keep scopes to basic identity (`openid`, `email`, `profile`). Do not grant the browser Sheets or Drive access. Use a separate OAuth client for production if possible.
 

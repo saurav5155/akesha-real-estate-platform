@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { BackendError, callGoogleBackend } from "@/lib/google-backend";
+import { callGoogleBackend, describeBackendError } from "@/lib/google-backend";
 import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -29,8 +29,8 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     if (data === null || data === undefined) return new NextResponse(null, { status: 204 });
     return NextResponse.json(data);
   } catch (error) {
-    const status = error instanceof BackendError ? error.status : 502;
-    return NextResponse.json({ message: error instanceof Error ? error.message : "Backend request failed" }, { status });
+    const { status, ...body } = describeBackendError(error);
+    return NextResponse.json(body, { status });
   }
 }
 export const GET = proxy;

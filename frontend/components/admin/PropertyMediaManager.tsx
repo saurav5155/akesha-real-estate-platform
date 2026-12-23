@@ -55,8 +55,8 @@ export function PropertyMediaManager({ propertyId, images, videos, onChange }: P
             body: JSON.stringify({ propertyId, mediaType, fileName: file.name, mimeType: file.type, fileSize: file.size }),
           });
         } catch (error) {
-          if (error instanceof ApiError && error.status === 503) {
-            throw new Error("ImageKit is not configured on the backend. Set IMAGEKIT_PUBLIC_KEY, IMAGEKIT_PRIVATE_KEY, and IMAGEKIT_URL_ENDPOINT in the backend environment, then restart Spring Boot.");
+          if (error instanceof ApiError && error.code === "IMAGEKIT_NOT_CONFIGURED") {
+            throw new Error("Photo and video uploads aren't available because ImageKit isn't configured. Ask the site owner to add the ImageKit public key, private key and URL endpoint to the Apps Script project's Script Properties, then try again.");
           }
           throw error;
         }

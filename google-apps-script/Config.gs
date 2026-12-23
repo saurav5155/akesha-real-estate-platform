@@ -17,4 +17,6 @@ const SHEET_TZ = "Asia/Kolkata";
 function nowIso_(){ return new Date().toISOString(); }
 function id_(prefix){ return prefix + "_" + Utilities.getUuid().replace(/-/g, ""); }
 function json_(data,status){ return ContentService.createTextOutput(JSON.stringify({status:status||200,data:data??null})).setMimeType(ContentService.MimeType.JSON); }
-function fail_(message,status){ const e=new Error(message); e.status=status||400; throw e; }
+function fail_(message,status,code){ const e=new Error(message); e.status=status||400; if(code)e.code=code; throw e; }
+// Only deliberate fail_ messages reach the caller; unexpected runtime errors stay in the execution log.
+function publicError_(err){ return err.status?{error:err.message,code:err.code||"REQUEST_FAILED"}:{error:"Request failed",code:"INTERNAL_ERROR"}; }
