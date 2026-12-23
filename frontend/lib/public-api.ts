@@ -144,9 +144,9 @@ export function isDemoProperty(slug: string) {
 
 export function demoPropertyImage(slug: string) {
   const images: Record<string, string> = {
-    "demo-residential-home": "/images/demo/demo-residential-villa.png",
-    "demo-city-apartment": "/images/demo/demo-apartment-living.png",
-    "demo-commercial-showroom": "/images/demo/demo-commercial-showroom.png",
+    "demo-residential-home": "/images/demo/demo-residential-villa.webp",
+    "demo-city-apartment": "/images/demo/demo-apartment-living.webp",
+    "demo-commercial-showroom": "/images/demo/demo-commercial-showroom.webp",
   };
   return images[slug] ?? null;
 }

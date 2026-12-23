@@ -18,6 +18,5 @@ export default function TermsAndConditionsPage() {
     <p>Submitting a property does not automatically publish it. Akesha Real Estate reviews requests and may contact the owner to confirm details before deciding whether to publish a listing.</p>
     <h2>Contact</h2>
     <p>For questions about a listing or these terms, contact <a href="mailto:prince@akesha.in">prince@akesha.in</a> or call <a href="tel:+919555104018">+91 95551 04018</a>.</p>
-    <p className="legal-review-note">Have these terms reviewed for your business and applicable requirements before production use.</p>
   </div></main>;
 }

@@ -21,7 +21,7 @@ export function PropertyGallery({ images, fallbackSource, title }: Props) {
 
   return (
     <div className={`detail-gallery${images.length < 2 ? " detail-gallery-single" : ""}`}>
-      <div className="detail-main-image"><PropertyPhoto source={source} alt={title} width={1500} /></div>
+      <div className="detail-main-image"><PropertyPhoto key={source} source={source} alt={title} width={1500} sizes={images.length < 2 ? "(max-width: 1160px) 100vw, 1160px" : "(max-width: 480px) 100vw, (max-width: 1160px) 62vw, 710px"} /></div>
       {images.length > 1 && (
         <div className="detail-image-strip" aria-label="Property photos">
           {images.map((image, index) => (
@@ -30,7 +30,7 @@ export function PropertyGallery({ images, fallbackSource, title }: Props) {
               aria-label={`Show photo ${index + 1} of ${images.length}`}
               aria-pressed={index === selectedIndex}
               onClick={() => setSelectedIndex(index)}>
-              <PropertyPhoto source={image.thumbnailUrl ?? image.deliveryUrl} alt="" width={420} className="detail-thumb" />
+              <PropertyPhoto source={image.thumbnailUrl ?? image.deliveryUrl} alt="" width={420} sizes="220px" className="detail-thumb" />
             </button>
           ))}
         </div>

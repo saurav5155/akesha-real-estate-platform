@@ -17,7 +17,7 @@ export function CategoryCard({ category, imageSource, index }: {
       <span className="category-arrow" aria-hidden="true">↗</span>
       <div className="category-card-copy">
         <h3>{category.name}</h3>
-        <p>{category.availablePropertyCount} {category.availablePropertyCount === 1 ? "property" : "properties"} available</p>
+        <p>{category.availablePropertyCount === 0 ? "New listings coming soon" : `${category.availablePropertyCount} ${category.availablePropertyCount === 1 ? "property" : "properties"} available`}</p>
         <span className="category-cta">Explore category <b aria-hidden="true">→</b></span>
       </div>
     </Link>
