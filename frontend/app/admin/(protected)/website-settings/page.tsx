@@ -16,7 +16,7 @@ const fields = [
 ] as const;
 
 export default function WebsiteSettingsPage() {
-  const [values, setValues] = useState<Record<string, string>>({});
+  const [values, setValues] = useState<Record<string, string> | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -29,6 +29,8 @@ export default function WebsiteSettingsPage() {
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // Saving before the current values arrive would replace them all with blanks.
+    if (!values) return;
     setBusy(true);
     setError("");
     setMessage("");
@@ -52,13 +54,14 @@ export default function WebsiteSettingsPage() {
     <div className="admin-panel admin-form">
       {error && <p className="admin-alert" role="alert">{error}</p>}
       {message && <p className="admin-message" role="status">{message}</p>}
+      {!values && !error && <p className="admin-loading" role="status">Loading current settings…</p>}
       <form onSubmit={save}>
         {fields.map(([key, label, placeholder]) => <label key={key}>{label}
-          <input value={values[key] ?? ""} placeholder={placeholder} maxLength={500}
+          <input value={values?.[key] ?? ""} placeholder={values ? placeholder : ""} disabled={!values} maxLength={500}
             type={key.endsWith("email") ? "email" : key.endsWith("website") || key.endsWith("instagram") || key.endsWith("facebook") ? "url" : "text"}
             onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} />
         </label>)}
-        <div className="admin-form-footer"><button className="admin-button" disabled={busy}>{busy ? "Saving…" : "Save settings"}</button></div>
+        <div className="admin-form-footer"><button className="admin-button" disabled={busy || !values}>{busy ? "Saving…" : "Save settings"}</button></div>
       </form>
     </div>
   </section>;
