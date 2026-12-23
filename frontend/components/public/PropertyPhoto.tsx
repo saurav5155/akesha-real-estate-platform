@@ -9,9 +9,11 @@ type Props = {
   width: number;
   className?: string;
   priority?: boolean;
+  /** How wide the photo is shown, so the browser downloads a sharp enough copy. */
+  sizes?: string;
 };
 
-export function PropertyPhoto({ source, alt, width, className, priority = false }: Props) {
+export function PropertyPhoto({ source, alt, width, className, priority = false, sizes = "(max-width: 700px) 92vw, (max-width: 1100px) 45vw, 360px" }: Props) {
   const [failed, setFailed] = useState(false);
   const isLocalAsset = source?.startsWith("/") ?? false;
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -20,7 +22,7 @@ export function PropertyPhoto({ source, alt, width, className, priority = false 
     ? [360, 540, 720, 960, 1280, 1600]
         .map((candidateWidth) => `${imageKitUrl(source, candidateWidth)} ${candidateWidth}w`)
         .join(", ")
-    : undefined;
+    : optimized?.endsWith(".webp") ? `${optimized.replace(/\.webp$/, "-card.webp")} 800w, ${optimized} 1536w` : undefined;
 
   if (!optimized || failed) {
     return <div className={`property-photo-fallback ${className ?? ""}`} aria-label={alt} role="img"><span>⌂</span></div>;
@@ -37,7 +39,7 @@ export function PropertyPhoto({ source, alt, width, className, priority = false 
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
-      sizes="(max-width: 700px) 92vw, (max-width: 1100px) 45vw, 360px"
+      sizes={sizes}
       onError={() => setFailed(true)}
     />
   );

@@ -18,6 +18,5 @@ export default function PrivacyPolicyPage() {
     <p>Providing enquiry details is optional, but we may be unable to respond without a name and contact number. You may contact us to ask about the information you submitted or request a correction.</p>
     <h2>Contact</h2>
     <p>For privacy questions, contact <a href="mailto:prince@akesha.in">prince@akesha.in</a> or call <a href="tel:+919555104018">+91 95551 04018</a>.</p>
-    <p className="legal-review-note">This website privacy notice describes the current enquiry and listing-request flows. Have the final policy reviewed for your business and applicable requirements before production use.</p>
   </div></main>;
 }
