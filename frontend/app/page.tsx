@@ -25,7 +25,7 @@ function coverOf(property: Property | undefined) {
   return cover?.thumbnailUrl ?? cover?.deliveryUrl ?? null;
 }
 
-function orderedCategories(categories: Category[] | null) {
+function orderedCategories(categories: Category[] | null | undefined) {
   if (!categories) return [];
   return [...categories].filter((category) => category.active).sort((a, b) => {
     const aIndex = preferredCategoryOrder.indexOf(a.slug);
@@ -38,18 +38,19 @@ function orderedCategories(categories: Category[] | null) {
 }
 
 export default function HomePage() {
-  const [categories, setCategories] = useState<Category[] | null>(null);
-  const [featured, setFeatured] = useState<PageResponse<Property> | null>(null);
-  const [listings, setListings] = useState<PageResponse<Property> | null>(null);
+  // undefined while loading, null when the service could not be reached.
+  const [categories, setCategories] = useState<Category[] | null>();
+  const [featured, setFeatured] = useState<PageResponse<Property> | null>();
+  const [listings, setListings] = useState<PageResponse<Property> | null>();
   const [website, setWebsite] = useState<WebsiteSettings | null>(null);
   useEffect(() => {
-    Promise.all([getCategories(), getFeaturedProperties(), getProperties(undefined, 0, 6), getWebsiteSettings()])
-      .then(([loadedCategories, loadedFeatured, loadedListings, loadedWebsite]) => {
-        setCategories(loadedCategories);
-        setFeatured(loadedFeatured);
-        setListings(loadedListings);
-        setWebsite(loadedWebsite);
-      });
+    // Each section appears as soon as its own data arrives.
+    void getCategories().then(setCategories);
+    void getWebsiteSettings().then(setWebsite);
+    void Promise.all([getFeaturedProperties(), getProperties(undefined, 0, 6)]).then(([loadedFeatured, loadedListings]) => {
+      setFeatured(loadedFeatured);
+      setListings(loadedListings);
+    });
   }, []);
   const settings = website?.settings ?? {};
   const phoneDisplay = settings["public.contact.phone"] || defaultPhone;
@@ -139,7 +140,7 @@ export default function HomePage() {
                 imageSource={coverOf(representative) ?? categoryFallbacks[category.slug] ?? "/images/demo/demo-residential-villa.png"} />;
             })}
             {activeCategories.length === 0 && <p className="catalog-inline-state">Our property categories are being updated. Contact our team and we’ll help you find the right listing.</p>}
-          </div> : <p className="catalog-inline-state" role="status">Property categories are temporarily unavailable. Please check back shortly.</p>}
+          </div> : <p className="catalog-inline-state" role="status">{categories === undefined ? "Loading property categories…" : "Property categories are temporarily unavailable. Please check back shortly."}</p>}
         </div>
       </section>
 
@@ -151,7 +152,7 @@ export default function HomePage() {
           </div>
           {properties.length > 0 ? <div className="property-grid featured-grid">
             {properties.map((property) => <PropertyCard property={property} key={property.id} />)}
-          </div> : <div className="empty-listings">
+          </div> : featured === undefined ? <p className="results-count" role="status">Loading available properties…</p> : <div className="empty-listings">
             <span className="empty-icon" aria-hidden="true">⌂</span>
             <h3>{featured || listings ? "New property opportunities are on the way." : "Property listings are temporarily unavailable."}</h3>
             <p>{featured || listings ? "There are no published properties right now. Contact our team for current availability." : "Please contact our team while we reconnect to the listings service."}</p>
