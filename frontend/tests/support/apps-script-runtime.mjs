@@ -41,6 +41,7 @@ export function createAppsScript({ secret = "test-secret", owner = "owner@exampl
   const properties = { GATEWAY_HMAC_SECRET: secret, DATABASE_SPREADSHEET_ID: "test", BOOTSTRAP_SUPER_ADMIN_EMAIL: owner };
   const cache = new Map();
   const sheets = {};
+  const imageKitAssets = {};
   const context = vm.createContext({
     console: { error() {}, log() {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => properties[k] ?? null, deleteProperty: (k) => { delete properties[k]; } }) },
@@ -48,13 +49,20 @@ export function createAppsScript({ secret = "test-secret", owner = "owner@exampl
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { openById: () => ({ getSheetByName: (n) => sheets[n] ?? null, insertSheet: (n) => (sheets[n] = createSheet()) }) },
     ContentService: { MimeType: { JSON: "json" }, createTextOutput: (text) => ({ text, setMimeType() { return this; } }) },
+    // Stands in for ImageKit's file details API.
+    UrlFetchApp: { fetch: (url) => {
+      const asset = imageKitAssets[url.match(/^https:\/\/api\.imagekit\.io\/v1\/files\/([^/]+)\/details$/)?.[1]];
+      return { getResponseCode: () => (asset ? 200 : 404), getContentText: () => JSON.stringify(asset ?? { message: "not found" }) };
+    } },
     Utilities: {
       Charset: { UTF_8: "UTF-8", US_ASCII: "US-ASCII" },
       DigestAlgorithm: { SHA_256: "sha256" },
+      MacAlgorithm: { HMAC_SHA_1: "sha1" },
       getUuid: () => crypto.randomUUID(),
-      base64Encode: (bytes) => Buffer.from(bytes.map((x) => x & 255)).toString("base64"),
+      base64Encode: (data) => Buffer.from(typeof data === "string" ? data : data.map((x) => x & 255)).toString("base64"),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes.map((x) => x & 255)).toString("base64url"),
       computeDigest: (algorithm, value, charset) => signed(crypto.createHash(algorithm).update(encode(value, charset)).digest()),
+      computeHmacSignature: (algorithm, value, key, charset) => signed(crypto.createHmac(algorithm, encode(key, charset)).update(encode(value, charset)).digest()),
       computeHmacSha256Signature: (value, key, charset) => signed(crypto.createHmac("sha256", encode(key, charset)).update(encode(value, charset)).digest()),
     },
   });
@@ -66,6 +74,7 @@ export function createAppsScript({ secret = "test-secret", owner = "owner@exampl
     context,
     properties,
     sheets,
+    imageKitAssets,
     post: (raw) => JSON.parse(context.doPost({ postData: { contents: raw } }).text),
     get: (parameter) => JSON.parse(context.doGet({ parameter }).text),
     lastRow(name) {

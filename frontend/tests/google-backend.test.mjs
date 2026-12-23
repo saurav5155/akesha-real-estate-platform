@@ -165,3 +165,24 @@ test("login page ignores untrusted error values and reports missing configuratio
   process.env.AUTH_SECRET = " ";
   assert.equal(isAuthConfigured(), false);
 });
+
+test("photos and videos can be authorized, uploaded and registered", async () => {
+  Object.assign(script.properties, { IMAGEKIT_PUBLIC_KEY: "public_x", IMAGEKIT_PRIVATE_KEY: "private_x", IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/test" });
+  const [category] = await call("GET", "/categories");
+  const property = await call("POST", "/admin/properties", OWNER, { title: "T", categoryId: category.id, location: "Patna" });
+  const upload = async (mediaType, mimeType, fileType) => {
+    const auth = await call("POST", "/admin/media/upload-auth", OWNER, { propertyId: property.id, mediaType, mimeType, fileSize: 10, fileName: "घर 1.x" });
+    assert.equal(auth.signature, crypto.createHmac("sha1", "private_x").update(auth.token + auth.expire).digest("hex"));
+    assert.ok(!JSON.stringify(auth).includes("private_x"));
+    const filePath = `${auth.folder}/${auth.fileName}`;
+    script.imageKitAssets[mediaType] = { fileId: mediaType, name: auth.fileName, filePath, url: `https://ik.imagekit.io/test${filePath}?updatedAt=1`, fileType, mime: mimeType, size: 10 };
+    return call("POST", `/admin/properties/${property.id}/media/${mediaType}`, OWNER, { fileId: mediaType, displayOrder: 0, primary: mediaType === "IMAGE" });
+  };
+  assert.equal((await upload("IMAGE", "image/png", "image")).images[0].primary, true);
+  const media = await upload("VIDEO", "video/mp4", "non-image");
+  assert.deepEqual([media.images.length, media.videos.length], [1, 1]);
+  assert.match(media.images[0].thumbnailUrl, /^[^?]+\?tr=[^?]+$/);
+  assert.match(media.videos[0].thumbnailUrl, /^[^?]+\/ik-thumbnail\.jpg\?tr=[^?]+$/);
+  const error = await failure(call("POST", `/admin/properties/${property.id}/media/IMAGE`, OWNER, { fileId: "missing" }));
+  assert.equal(error.code, "IMAGEKIT_UNAVAILABLE");
+});

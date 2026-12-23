@@ -282,6 +282,10 @@ h1 em, h2 em { color: var(--gold-light); font-weight: 400; }
 .admin-media-item > div { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 8px; }
 .admin-media-item > div span { overflow: hidden; color: #686257; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
 .admin-media-item button { border: 0; background: transparent; color: #9d4b3d; font-size: 9px; cursor: pointer; }
+.media-queue { display: grid; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 11px; }
+.media-queue li { display: flex; justify-content: space-between; gap: 12px; border: 1px solid #e4e0d6; padding: 8px 10px; }
+.media-queue li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-queue button { border: 0; background: transparent; color: #9d4b3d; cursor: pointer; }
 .media-help { margin: 13px 0 0; color: #777267; font-size: 10px; line-height: 1.7; }
 .admin-message { color: #65502a; font-size: 10px; }
 .admin-enquiry-list { display: grid; gap: 12px; }
