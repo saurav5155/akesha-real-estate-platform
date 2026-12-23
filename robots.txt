@@ -1,0 +1,5 @@
+User-Agent: *
+Allow: /akesha-real-estate-platform/
+Disallow: /akesha-real-estate-platform/admin/
+
+Sitemap: https://saurav5155.github.io/akesha-real-estate-platform/sitemap.xml
