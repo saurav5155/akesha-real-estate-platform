@@ -1,6 +1,6 @@
 # CODEX IMPLEMENTATION INSTRUCTIONS
 
-> **Approved migration update:** The original instructions below describe the previous Spring Boot/PostgreSQL implementation. The Google backend migration now uses Auth.js Google OAuth, Next.js server-only API routes, Apps Script and private Sheets, with ImageKit retained. For the target architecture, use [GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md) and [MIGRATION_STATUS.md](MIGRATION_STATUS.md). Keep the old backend available until migration validation is complete.
+> **Approved migration update:** The original instructions below describe the previous Spring Boot/PostgreSQL implementation. The Google backend migration now uses a static Next.js site, Google sign-in verified by Apps Script, and private Sheets, with ImageKit retained. For the target architecture, use [GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md) and [MIGRATION_STATUS.md](MIGRATION_STATUS.md). Keep the old backend available until migration validation is complete.
 
 ## Akesha Real Estate – Full-Stack Application
 

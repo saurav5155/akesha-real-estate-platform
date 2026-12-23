@@ -1,6 +1,14 @@
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { PropertyEditor } from "@/components/admin/PropertyEditor";
 
-export default async function EditPropertyPage({ searchParams }: { searchParams: Promise<{ id?: string }> }) {
-  const { id } = await searchParams;
-  return <PropertyEditor propertyId={id} />;
+function EditProperty() {
+  const id = useSearchParams().get("id") ?? undefined;
+  return <PropertyEditor key={id} propertyId={id} />;
+}
+
+export default function EditPropertyPage() {
+  return <Suspense><EditProperty /></Suspense>;
 }

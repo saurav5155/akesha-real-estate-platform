@@ -1,6 +1,26 @@
-# Deployment preparation
+# Deployment
 
-> This guide describes the legacy Spring Boot/PostgreSQL container deployment. The approved Google backend target is documented in [GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md). Keep this route available for rollback until migration validation is complete.
+## GitHub Pages
+
+`.github/workflows/deploy-pages.yml` runs on every push to `main` that changes the website or Apps Script code, or by hand from the Actions tab. It runs the checks, builds the static site, scans the files for secrets, and replaces the contents of the `gh-pages` branch. It does **not** update Apps Script.
+
+Set up once, in this order:
+
+1. Publish the current `google-apps-script/` code and set `GOOGLE_CLIENT_ID` in Script Properties ([GOOGLE_BACKEND_SETUP.md](GOOGLE_BACKEND_SETUP.md)).
+2. Add `https://saurav5155.github.io` to the Google OAuth client's authorized JavaScript origins.
+3. In GitHub, under **Settings → Secrets and variables → Actions → Variables**, add `NEXT_PUBLIC_APPS_SCRIPT_URL` and `NEXT_PUBLIC_GOOGLE_CLIENT_ID`. Both are public, so use variables rather than secrets.
+4. Merge to `main`. The first run creates `gh-pages`.
+5. Under **Settings → Pages**, choose **Deploy from a branch**, `gh-pages`, `/ (root)`.
+
+To roll back, revert the change on `main`; the next run republishes the earlier site. Never edit `gh-pages` by hand, because each run replaces it.
+
+For a custom domain, change `NEXT_PUBLIC_SITE_URL` and empty `NEXT_PUBLIC_BASE_PATH` in the workflow, add a `CNAME` file to `frontend/public/`, and add the domain to the Google client's origins.
+
+GitHub Pages is not intended for running an online business or sites mainly about commercial transactions. Check the [current limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits). The files in `frontend/out` work on any static host.
+
+# Legacy Spring Boot deployment
+
+> This guide describes the legacy Spring Boot/PostgreSQL container deployment. The `frontend` container and variables described below match the version before the Google backend; the current frontend no longer calls Spring Boot. Keep this route available for rollback until migration validation is complete.
 
 This repository is prepared for container-based deployment with Docker Compose. Nothing in this guide deploys the application, changes DNS, or configures a production provider account.
 

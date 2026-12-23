@@ -1,14 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { signOut } from "next-auth/react";
+import { signOut } from "@/lib/api-client";
 import { useAdminRole } from "@/lib/use-admin-role";
 
 export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const role = useAdminRole();
-  async function logout() {
-    await signOut({ redirect: true, redirectTo: "/admin/login" });
-  }
 
   return (
     <div className="admin-shell min-h-screen bg-stone-50">
@@ -23,7 +20,7 @@ export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>
             <Link href="/admin/customers">Customers</Link>
             <Link href="/admin/enquiries">Enquiries</Link>
             {role === "SUPER_ADMIN" && <><Link href="/admin/website-settings">Website settings</Link><Link href="/admin/users">Administrators</Link></>}
-            <button type="button" onClick={logout} className="font-medium text-[var(--brand)]">Log out</button>
+            <button type="button" onClick={signOut} className="font-medium text-[var(--brand)]">Log out</button>
           </nav>
         </div>
       </header>

@@ -1,6 +1,18 @@
 # Google backend setup
 
-The migration code keeps the existing Next.js UI and ImageKit delivery. Next.js server routes authenticate admins with Auth.js and send signed requests to Apps Script. Apps Script owns Sheets access and verifies admin status before private reads and writes.
+```
+Browser (GitHub Pages)  ->  Apps Script web app  ->  private Google Sheet
+                        ->  ImageKit (photos and videos)
+```
+
+The website is a static export with no server and no secrets. Apps Script runs as the spreadsheet owner, so nobody else needs access to the Sheet. It verifies who an admin is and authorizes every private request.
+
+| Value | Where it lives | Secret? |
+|---|---|---|
+| ImageKit private key | Apps Script Script Properties | Yes |
+| `GOOGLE_CLIENT_ID` | Script Properties and the website | No |
+| Apps Script URL | The website | No |
+| Google client secret, `AUTH_SECRET`, `GATEWAY_HMAC_SECRET` | Not used any more | n/a |
 
 ## 1. Create the private spreadsheet
 
@@ -9,60 +21,60 @@ Create a private Google spreadsheet named `AKESHA_REAL_ESTATE_DATABASE`. Restric
 In Apps Script **Project Settings → Script Properties**, set:
 
 - `DATABASE_SPREADSHEET_ID`: the spreadsheet ID from its URL.
-- `GATEWAY_HMAC_SECRET`: a randomly generated secret with at least 32 random bytes. Set the same value only in the Vercel server environment. Do not put it in the spreadsheet or browser environment.
+- `GOOGLE_CLIENT_ID`: the Google OAuth client ID from step 3. It must match the website's exactly.
 - `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`: existing ImageKit values. Keep the private key in Script Properties only.
 - `BACKUP_FOLDER_ID`: optional, private Drive folder used for timestamped database backups.
 - `BACKUP_FREQUENCY_DAYS`: backup interval from 1 to 30 days (defaults to `1`).
-- `BOOTSTRAP_SUPER_ADMIN_EMAIL`: temporary verified Google email for the owner’s first account.
+- `BOOTSTRAP_SUPER_ADMIN_EMAIL`: temporary verified Google email for the owner's first account.
 
-Run `initializeDatabase()` once. It creates the schema sheets and five initial categories. Run `bootstrapSuperAdmin()` once to add the owner’s Google email as the first active Super Admin; it deletes the temporary email property after success. Do not manually add employee accounts until the owner can sign in.
+Properties starting with `SESSION_` are created automatically, one per signed-in admin tab. Deleting one signs that tab out.
+
+Run `initializeDatabase()` once. It creates the schema sheets and five initial categories. Run `bootstrapSuperAdmin()` once to add the owner's Google email as the first active Super Admin; it deletes the temporary email property after success.
 
 ## 2. Deploy Apps Script
 
-Deploy as a Web App that executes as the project owner. The endpoint must accept anonymous POST requests because the Vercel server has no Google user OAuth token to pass through; every POST is HMAC signed, and Apps Script checks the active admin row for all private operations. The endpoint URL is not a secret. Keep the source project and spreadsheet owner-only.
+Deploy as a Web App that executes as the owner, with access set to "Anyone". The browser calls it directly, so its address is public. Every private operation needs a valid admin session.
 
-Set access to “Anyone” only if the organization’s Google policy permits it. If anonymous web-app access is blocked, do not make the spreadsheet public or weaken auth. Use a small authenticated Google Cloud Run gateway with a service account and Sheets API instead; its billing and deployment require a separate account setup.
+How sign-in works:
 
-The script exposes only a health check and public reads through `doGet`. Business writes/private operations use the signed `doPost` operation router. Request timestamps, nonces, HMAC signatures, Apps Script role checks, a global per-operation request limit, input validation, and short public-read caching are included. Google quotas and Apps Script’s execution limits still apply.
+1. Google's button gives the browser a signed token for this site.
+2. Apps Script asks Google whether the token is genuine, checks that it was issued for `GOOGLE_CLIENT_ID`, has not expired, has a verified email and has not been used before, then looks up the email in `AdminUsers`.
+3. It returns a random session token that lasts six hours. Only a hash of it is stored.
+4. Each private request sends that token. Apps Script checks the session, that the administrator is still active, and the role.
 
-## 3. Configure Google OAuth
+Public form posts are limited to 15 a minute for each form across all visitors, and include a hidden field that catches simple bots. Apps Script cannot see visitors' IP addresses, so add a CAPTCHA if spam becomes a problem. Google quotas and execution limits still apply.
 
-In Google Cloud Console, create a Web OAuth client for the production Vercel hostname and local development hostname. Add the exact callback URLs:
+## 3. Configure Google sign-in
 
-- `https://YOUR_HOST/api/auth/callback/google`
-- `http://localhost:3001/api/auth/callback/google` (default for `start-local.ps1`)
+In Google Cloud Console, open the Web OAuth client and add these **Authorized JavaScript origins** (an origin has no path and no trailing slash):
 
-Port 3001 avoids clashing with other local apps on 3000. Add this URI alongside any existing ones; do not remove a callback that is still in use. To use another port, run `./start-local.ps1 -Port <number>` and register that exact callback too. Open the site as `localhost`, not `127.0.0.1`, because Google matches the callback exactly.
+- `https://saurav5155.github.io` (or the custom domain)
+- `http://localhost:3001` and `http://localhost` for local development
 
-Keep scopes to basic identity (`openid`, `email`, `profile`). Do not grant the browser Sheets or Drive access. Use a separate OAuth client for production if possible.
+Redirect URIs and the client secret are not used. Keep scopes to basic identity. Do not grant the browser Sheets or Drive access.
 
-## 4. Configure Next.js server environment
+## 4. Website settings
 
-Set these values in the Vercel project’s server environment and in a private local `frontend/.env.local`:
+See [DEPLOYMENT.md](DEPLOYMENT.md) for GitHub. For local development, set these in `frontend/.env.local`:
 
 ```text
-AUTH_SECRET=<random secret used only by Auth.js>
-AUTH_GOOGLE_ID=<Google OAuth client ID>
-AUTH_GOOGLE_SECRET=<Google OAuth client secret>
-GOOGLE_APPS_SCRIPT_URL=<deployed Apps Script web app URL>
-GATEWAY_HMAC_SECRET=<same value as Apps Script Script Properties>
-NEXT_PUBLIC_SITE_URL=<public website URL>
+NEXT_PUBLIC_APPS_SCRIPT_URL=<deployed Apps Script web app URL>
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=<Google OAuth client ID>
 ```
 
-Do not prefix any secret with `NEXT_PUBLIC_`. The `GATEWAY_HMAC_SECRET` is shared only between the Next.js server and Apps Script. The ImageKit private key stays only in Apps Script Script Properties.
+Every `NEXT_PUBLIC_` value becomes part of the public website. Never put a secret in one.
 
 ## 5. Add an employee account
 
-The owner creates the employee’s Google account and adds its verified email under Admin → Administrators with role `ADMIN`. The employee signs in with Google; no app password is created. Deactivation is checked by Apps Script on each admin request. Only a Super Admin can manage administrators or public website settings. Employee deletes are blocked at the Apps Script boundary.
+The owner adds the employee's Google email under Admin → Administrators with role `ADMIN`. The employee signs in with Google; no app password is created. Deactivation takes effect on their next request. Only a Super Admin can manage administrators or public website settings, or delete anything.
 
 ## 6. Backups and recovery
 
 Create a private Drive folder and set `BACKUP_FOLDER_ID`. Run `createDatabaseBackup()` to create a timestamped copy; set `BACKUP_FREQUENCY_DAYS` and run `enableScheduledBackups()` to schedule copies. Backups are not shared publicly and are not automatically deleted. Keep the folder in a business-controlled account with restricted access. To restore, make a copy of a selected backup, verify its sheets and records, then update `DATABASE_SPREADSHEET_ID` to the restored spreadsheet. Never overwrite the only backup.
 
-## 7. Deployment and limitations
+## 7. Limitations
 
-The GitHub Pages workflow is replaced with a validation workflow because Pages cannot host Auth.js or Next.js server API routes. Connect the repository to a commercially eligible Vercel project and configure the server variables above. Vercel Hobby is not for commercial use under its current terms. This change does not deploy anything or modify DNS.
-
-Do not retire Spring Boot or PostgreSQL until access to the local PostgreSQL instance is restored, a full backup is verified, data is migrated and reconciled, and the Google backend passes production-like acceptance tests. Current repository access allowed schema inspection, but the local database credentials did not authenticate, so live row counts and migration data have not been verified.
-
-Google Sheets does not enforce relational constraints or transactions. This implementation checks relationships in Apps Script and uses a script lock for writes, but it is intended for small-team, low-volume use. Apps Script quotas and execution time limits can stop operations; monitor the Apps Script dashboard and have a PostgreSQL migration path ready.
+- The admin session is readable by scripts running on the site, and every GitHub Pages project under the same `github.io` account shares one origin. Don't publish untrusted code there. A custom domain avoids sharing the origin.
+- Listings load in the browser, so individual properties have no link previews of their own and may rank less well in search.
+- Google Sheets does not enforce relational constraints or transactions. This is intended for small-team, low-volume use.
+- Do not retire Spring Boot or PostgreSQL until a full backup is verified and the data is migrated and reconciled.

@@ -1,4 +1,4 @@
-# Port 3001 avoids other local apps on 3000. Google OAuth needs the matching callback URL registered.
+# Port 3001 avoids other local apps on 3000. Google sign-in needs the matching JavaScript origin registered.
 param([ValidateRange(1024, 65535)][int]$Port = 3001)
 
 $ErrorActionPreference = "Stop"
@@ -19,7 +19,7 @@ if (-not (Test-Path $envFile)) {
     Write-Host "Created frontend/.env.local from the safe example. Add the Google and Apps Script settings for live data and admin sign-in." -ForegroundColor Yellow
 }
 
-$requiredSettings = @("AUTH_SECRET", "AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET", "GOOGLE_APPS_SCRIPT_URL", "GATEWAY_HMAC_SECRET")
+$requiredSettings = @("NEXT_PUBLIC_APPS_SCRIPT_URL", "NEXT_PUBLIC_GOOGLE_CLIENT_ID")
 $configuredNames = @{}
 Get-Content -LiteralPath $envFile | ForEach-Object {
     if ($_ -match '^\s*([^#=\s]+)\s*=(.*)$' -and -not [string]::IsNullOrWhiteSpace($matches[2])) {
@@ -46,7 +46,7 @@ $env:PORT = "$Port"
 $env:NEXT_PUBLIC_SITE_URL = "http://localhost:$Port"
 
 Write-Host "Starting Akesha Real Estate at http://localhost:$Port" -ForegroundColor Green
-Write-Host "Google sign-in needs this authorized redirect URI: http://localhost:$Port/api/auth/callback/google" -ForegroundColor DarkGray
+Write-Host "Google sign-in needs this authorized JavaScript origin: http://localhost:$Port" -ForegroundColor DarkGray
 Write-Host "Press Ctrl+C to stop the local server." -ForegroundColor DarkGray
 & npm run dev
 exit $LASTEXITCODE

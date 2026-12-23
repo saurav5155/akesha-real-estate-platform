@@ -4,8 +4,8 @@ import { FormEvent, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import type { Category } from "@/lib/public-api";
 
-type Form = { ownerName: string; mobileNumber: string; categoryId: string; offerType: "SALE" | "RENT" | "LEASE"; title: string; location: string; price: string; description: string };
-const blank: Form = { ownerName: "", mobileNumber: "", categoryId: "", offerType: "SALE", title: "", location: "", price: "", description: "" };
+type Form = { ownerName: string; mobileNumber: string; categoryId: string; offerType: "SALE" | "RENT" | "LEASE"; title: string; location: string; price: string; description: string; contactUrl: string };
+const blank: Form = { ownerName: "", mobileNumber: "", categoryId: "", offerType: "SALE", title: "", location: "", price: "", description: "", contactUrl: "" };
 
 export function ListingRequestForm({ categories }: { categories: Category[] }) {
   const [form, setForm] = useState(blank);
@@ -28,6 +28,8 @@ export function ListingRequestForm({ categories }: { categories: Category[] }) {
     <label>Property title<input required maxLength={180} placeholder="e.g. 3-bedroom home or corner shop" value={form.title} onChange={(e) => field("title", e.target.value)} /></label>
     <div className="enquiry-form-row"><label>Location<input required maxLength={240} placeholder="Area, city" value={form.location} onChange={(e) => field("location", e.target.value)} /></label><label>Expected price (INR)<input type="number" min="0" step="0.01" value={form.price} onChange={(e) => field("price", e.target.value)} placeholder="Optional" /></label></div>
     <label>Property details<textarea maxLength={10000} rows={5} value={form.description} onChange={(e) => field("description", e.target.value)} placeholder="Describe the land, plot, shop or property" /></label>
+    {/* Hidden from people; bots that fill in every field are refused. */}
+    <div hidden><label>Leave this empty<input tabIndex={-1} autoComplete="off" value={form.contactUrl} onChange={(event) => field("contactUrl", event.target.value)} /></label></div>
     {message && <p className="enquiry-status" role="status">{message}</p>}{error && <p className="enquiry-error" role="alert">{error}</p>}
     <button className="button button-gold" disabled={busy || categories.length === 0}>{busy ? "Submitting…" : "Submit for review"}</button>
   </form>;

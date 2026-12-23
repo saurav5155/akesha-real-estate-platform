@@ -15,10 +15,11 @@ type FormState = {
   budget: string;
   message: string;
   privacyConsent: boolean;
+  contactUrl: string;
 };
 const blank: FormState = {
   contactName: "", mobileNumber: "", enquiryType: "GENERAL", preferredCategoryId: "not-sure",
-  preferredLocation: "", budget: "", message: "", privacyConsent: false,
+  preferredLocation: "", budget: "", message: "", privacyConsent: false, contactUrl: "",
 };
 
 export function EnquiryForm({ categories = [] }: { categories?: Category[] }) {
@@ -39,7 +40,7 @@ export function EnquiryForm({ categories = [] }: { categories?: Category[] }) {
         body: JSON.stringify({
           ...form,
           propertyId: null,
-          preferredCategoryId: /^\d+$/.test(form.preferredCategoryId) ? Number(form.preferredCategoryId) : null,
+          preferredCategoryId: form.preferredCategoryId === "not-sure" ? null : form.preferredCategoryId,
         }),
       });
       setStatus("Thank you. Your enquiry has been sent to our team.");
@@ -67,6 +68,8 @@ export function EnquiryForm({ categories = [] }: { categories?: Category[] }) {
     <label>Budget<input maxLength={100} value={form.budget} onChange={(event) => update("budget", event.target.value)} placeholder="For example, ₹50 lakh or ₹25,000/month" /></label>
     <label>Message<textarea maxLength={5000} rows={3} value={form.message} onChange={(event) => update("message", event.target.value)} /></label>
     <label className="enquiry-consent"><input type="checkbox" required checked={form.privacyConsent} onChange={(event) => update("privacyConsent", event.target.checked)} /><span>I agree that Akesha Real Estate may use these details to respond to my enquiry. See our <Link href="/privacy-policy">Privacy Policy</Link>.</span></label>
+    {/* Hidden from people; bots that fill in every field are refused. */}
+    <div hidden><label>Leave this empty<input tabIndex={-1} autoComplete="off" value={form.contactUrl} onChange={(event) => update("contactUrl", event.target.value)} /></label></div>
     {status && <p className="enquiry-status" role="status">{status}</p>}{error && <p className="enquiry-error" role="alert">{error}</p>}
     <button className="button button-gold" disabled={busy}>{busy ? "Sending…" : "Send enquiry"}<span aria-hidden="true">↗</span></button>
   </form>;

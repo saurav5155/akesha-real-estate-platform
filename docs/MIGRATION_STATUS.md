@@ -2,22 +2,19 @@
 
 ## Implemented in the repository
 
-- Auth.js Google OAuth and server-only session checks.
-- A same-origin Next.js API gateway; browser code no longer calls Spring Boot directly.
-- HMAC signed Next.js-to-Apps-Script requests with nonce/timestamp replay checks.
+- Static Next.js site for GitHub Pages; the browser calls Apps Script directly and holds no secrets.
+- Google sign-in verified by Apps Script, with six-hour sessions checked on every private request.
+- GitHub Actions workflow that tests, builds and publishes to `gh-pages`.
 - Modular Apps Script CRUD, listing moderation, dashboard, activity, website settings, admin roles, ImageKit authorization/verification/metadata and Drive backup functions.
 - Google Sheets schema initializer and stable string identifiers.
 - Super Admin administrator management screen and role-aware navigation.
 - Google setup and operator guide.
 
-## Still requires Google/business account setup
+## Still required before launch
 
-- Create the private spreadsheet, set Script Properties, run the schema/bootstrap functions, and deploy the Apps Script web app.
-- Create Google OAuth credentials and configure Vercel environment variables.
-- Confirm Workspace policy allows an anonymous web-app endpoint. If not, use an authenticated Cloud Run gateway.
+- Publish the updated Apps Script code and set `GOOGLE_CLIENT_ID`.
+- Follow the setup steps in [DEPLOYMENT.md](DEPLOYMENT.md).
 - Configure a private Drive backup folder and verify a restore.
-- Create the employee Google account and approve its email.
-- Connect Vercel and confirm the commercial plan. No production deployment or DNS change has been made.
 
 ## Data migration status
 

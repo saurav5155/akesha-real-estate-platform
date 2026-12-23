@@ -1,3 +1,5 @@
+import { apiFetch } from "./api-client.ts";
+
 export type Category = {
   id: string;
   name: string;
@@ -81,12 +83,7 @@ export type WebsiteSettings = { settings: Record<string, string> };
 
 async function getPublic<T>(path: string): Promise<T | null> {
   try {
-    const response = await fetch(`/api/backend${path}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (!response.ok) return null;
-    return (await response.json()) as T;
+    return await apiFetch<T>(path);
   } catch {
     return null;
   }

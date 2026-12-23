@@ -13,6 +13,7 @@ const TABLES = {
 };
 const ADMIN_ROLES = { SUPER_ADMIN: "SUPER_ADMIN", ADMIN: "ADMIN" };
 const PUBLIC_READS = new Set(["GET /categories", "GET /categories/{slug}", "GET /properties", "GET /properties/featured", "GET /properties/{slug}", "GET /properties/{id}/media", "GET /website-settings/public"]);
+const PUBLIC_FORMS = new Set(["POST /enquiries", "POST /listing-requests"]);
 const SHEET_TZ = "Asia/Kolkata";
 function nowIso_(){ return new Date().toISOString(); }
 function id_(prefix){ return prefix + "_" + Utilities.getUuid().replace(/-/g, ""); }
