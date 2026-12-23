@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { signOut } from "next-auth/react";
+import { useAdminRole } from "@/lib/use-admin-role";
 
 export function AdminShell({ children }: Readonly<{ children: React.ReactNode }>) {
-  const [role, setRole] = useState<string>("");
-  useEffect(() => { fetch("/api/session", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((v) => setRole(v?.role ?? "")).catch(() => setRole("")); }, []);
+  const role = useAdminRole();
   async function logout() {
     await signOut({ redirect: true, redirectTo: "/admin/login" });
   }

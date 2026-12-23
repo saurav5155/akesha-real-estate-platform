@@ -1,11 +1,30 @@
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  readonly status: number;
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = "ApiError";
+    this.status = status;
+    this.code = code;
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+const pendingReads = new Map<string, Promise<unknown>>();
+
+/** Identical reads made at the same time share one request; any change starts fresh ones. */
+export function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  if ((init?.method ?? "GET").toUpperCase() !== "GET") {
+    pendingReads.clear();
+    return send<T>(path, init).finally(() => pendingReads.clear());
+  }
+  const pending = pendingReads.get(path);
+  if (pending) return pending as Promise<T>;
+  const read = send<T>(path, init).finally(() => { if (pendingReads.get(path) === read) pendingReads.delete(path); });
+  pendingReads.set(path, read);
+  return read;
+}
+
+async function send<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
@@ -18,8 +37,8 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => null) as { message?: string; detail?: string } | null;
-    throw new ApiError(body?.message ?? body?.detail ?? `API request failed with status ${response.status}`, response.status);
+    const body = await response.json().catch(() => null) as { message?: string; detail?: string; code?: string } | null;
+    throw new ApiError(body?.message ?? body?.detail ?? `API request failed with status ${response.status}`, response.status, body?.code);
   }
 
   if (response.status === 204) return undefined as T;

@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
-import { PropertyMediaManager } from "@/components/admin/PropertyMediaManager";
+import { PropertyMediaManager, type QueuedMedia } from "@/components/admin/PropertyMediaManager";
 import { apiFetch } from "@/lib/api-client";
+import { uploadPropertyMedia, type PropertyMedia } from "@/lib/property-media";
 import { useAdminRole } from "@/lib/use-admin-role";
-import type { Category, Property, PropertyImage, PropertyVideo } from "@/lib/public-api";
+import type { Category, Property } from "@/lib/public-api";
 
 type Props = { propertyId?: string };
 type FormState = { categoryId: string; title: string; slug: string; location: string; price: string; currency: string; shortDescription: string; description: string; offerType: "SALE" | "RENT" | "LEASE"; bedrooms: string; bathrooms: string; area: string; areaUnit: "SQFT" | "SQM" | "ACRE" | "HECTARE" };
@@ -21,6 +22,8 @@ export function PropertyEditor({ propertyId }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [queued, setQueued] = useState<QueuedMedia[]>([]);
+  const savedId = propertyId ?? property?.id;
 
   useEffect(() => {
     let active = true;
@@ -52,14 +55,32 @@ export function PropertyEditor({ propertyId }: Props) {
       areaUnit: form.area ? form.areaUnit : null,
     };
     try {
-      const saved = await apiFetch<Property>(propertyId ? `/admin/properties/${propertyId}` : "/admin/properties", {
-        method: propertyId ? "PUT" : "POST", body: JSON.stringify(body),
+      const saved = await apiFetch<Property>(savedId ? `/admin/properties/${savedId}` : "/admin/properties", {
+        method: savedId ? "PUT" : "POST", body: JSON.stringify(body),
       });
       setProperty(saved);
-      setMessage("Property saved.");
-      if (!propertyId) router.replace(`/admin/property?id=${saved.id}`);
+      // Keeps this editor open, so chosen files can upload, while a refresh still opens the saved property.
+      if (!savedId) window.history.replaceState(null, "", `/admin/property?id=${saved.id}`);
+      await uploadQueued(saved.id);
     } catch (saveError) { setError(saveError instanceof Error ? saveError.message : "Could not save property."); }
     finally { setBusy(false); }
+  }
+
+  async function uploadQueued(id: string) {
+    const files = queued;
+    const order = { IMAGE: 0, VIDEO: 0 };
+    setQueued([]);
+    try {
+      for (const [index, { kind, file }] of files.entries()) {
+        setMessage(`Property saved. Uploading ${index + 1} of ${files.length}: ${file.name}`);
+        updateMedia(await uploadPropertyMedia(id, kind, file, order[kind]++));
+      }
+      setMessage(files.length ? "Property saved and media uploaded." : "Property saved.");
+    } catch (uploadError) {
+      const reason = uploadError instanceof Error ? uploadError.message : "Upload failed.";
+      setMessage("Property saved.");
+      setError(`Some photos or videos weren't uploaded. ${reason} Use the buttons under "Photos and videos" to add the missing files again.`);
+    }
   }
 
   async function toggleFeatured() {
@@ -102,13 +123,13 @@ export function PropertyEditor({ propertyId }: Props) {
     finally { setBusy(false); }
   }
 
-  function updateMedia(media: { images: PropertyImage[]; videos: PropertyVideo[] }) {
+  function updateMedia(media: PropertyMedia) {
     setProperty((current) => current ? { ...current, ...media } : current);
   }
 
   return (
     <div className="admin-page">
-      <div className="admin-page-heading"><div><Link href="/admin/properties" className="admin-back">← Properties</Link><h1>{propertyId ? "Edit property" : "Add property"}</h1><p>Manage the public listing and its property media.</p></div>{property && <span className={`availability-tag ${property.availabilityStatus.toLowerCase()}`}>{property.availabilityStatus.replaceAll("_", " ")}</span>}</div>
+      <div className="admin-page-heading"><div><Link href="/admin/properties" className="admin-back">← Properties</Link><h1>{savedId ? "Edit property" : "Add property"}</h1><p>Manage the public listing and its property media.</p></div>{property && <span className={`availability-tag ${property.availabilityStatus.toLowerCase()}`}>{property.availabilityStatus.replaceAll("_", " ")}</span>}</div>
       {error && <p className="admin-alert" role="alert">{error}</p>}{message && <p className="admin-success" role="status">{message}</p>}
       <form className="admin-panel admin-form" onSubmit={save}>
         <div className="admin-form-grid">
@@ -132,8 +153,10 @@ export function PropertyEditor({ propertyId }: Props) {
         {(property.images.length > 0 || property.videos.length > 0) && <p className="media-help">Remove all property media before deleting this listing.</p>}
         <section className="admin-panel availability-panel"><label>Publication status<select value={property.publicationStatus} onChange={(event) => void changePublication(event.target.value as Property["publicationStatus"])} disabled={busy}><option value="DRAFT">Draft (not public)</option><option value="PUBLISHED">Published</option><option value="ARCHIVED">Archived</option></select></label><p className="admin-panel-help">Publishing makes this listing eligible to appear on the public site when it is available and its category is active.</p></section>
         <section className="admin-panel availability-panel"><label>Availability<select value={property.availabilityStatus} onChange={(event) => void changeAvailability(event.target.value)} disabled={busy}><option value="AVAILABLE">Available</option><option value="UNDER_OFFER">Under offer</option><option value="SOLD">Sold</option><option value="RENTED">Rented</option><option value="UNAVAILABLE">Unavailable</option></select></label></section>
-        <PropertyMediaManager propertyId={property.id} images={property.images ?? []} videos={property.videos ?? []} onChange={updateMedia} />
       </>}
+      {propertyId && !property
+        ? !error && <p className="admin-loading" role="status">Loading property details, photos and videos…</p>
+        : <PropertyMediaManager propertyId={property?.id} images={property?.images ?? []} videos={property?.videos ?? []} queued={queued} onQueue={setQueued} onChange={updateMedia} disabled={busy} />}
     </div>
   );
 }

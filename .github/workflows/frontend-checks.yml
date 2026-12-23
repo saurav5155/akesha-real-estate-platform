@@ -38,6 +38,7 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
       - name: Check Apps Script syntax
         working-directory: .
         run: set -e; for file in google-apps-script/*.gs; do node --check < "$file"; done

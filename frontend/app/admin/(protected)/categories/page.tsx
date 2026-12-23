@@ -10,7 +10,7 @@ const empty: CategoryForm = { name: "", slug: "", description: "", active: true 
 
 export default function AdminCategoriesPage() {
   const role = useAdminRole();
-  const [items, setItems] = useState<Category[]>([]);
+  const [items, setItems] = useState<Category[] | null>(null);
   const [form, setForm] = useState<CategoryForm>(empty);
   const [selected, setSelected] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -47,6 +47,6 @@ export default function AdminCategoriesPage() {
       <label>Description<textarea maxLength={500} rows={3} value={form.description} onChange={(e) => field("description", e.target.value)} /></label>
       <label className="admin-checkbox"><input type="checkbox" checked={form.active} onChange={(e) => field("active", e.target.checked)} /> Active on public website</label>
       <div className="admin-form-footer"><button className="admin-button" disabled={busy}>{busy ? "Saving…" : selected ? "Save changes" : "Create category"}</button>{selected && <button type="button" className="admin-button admin-button-secondary" onClick={reset}>Cancel</button>}</div>
-    </form><div className="admin-panel admin-record-list"><h2>Current categories</h2>{items.map((category) => <article key={category.id}><div><strong>{category.name}</strong><small>/{category.slug} · {category.active ? "Active" : "Inactive"}</small></div><div className="admin-record-actions"><button type="button" onClick={() => edit(category)}>Edit</button>{role === "SUPER_ADMIN" && <button type="button" onClick={() => void remove(category)} disabled={busy}>{category.active ? "Deactivate" : "Disable"}</button>}</div></article>)}{items.length === 0 && <p className="admin-loading">No categories found.</p>}</div></div>
+    </form><div className="admin-panel admin-record-list"><h2>Current categories</h2>{items?.map((category) => <article key={category.id}><div><strong>{category.name}</strong><small>/{category.slug} · {category.active ? "Active" : "Inactive"}</small></div><div className="admin-record-actions"><button type="button" onClick={() => edit(category)}>Edit</button>{role === "SUPER_ADMIN" && <button type="button" onClick={() => void remove(category)} disabled={busy}>{category.active ? "Deactivate" : "Disable"}</button>}</div></article>)}{!items && !error && <p className="admin-loading" role="status">Loading categories…</p>}{items?.length === 0 && <p className="admin-loading">No categories found.</p>}</div></div>
   </section>;
 }
