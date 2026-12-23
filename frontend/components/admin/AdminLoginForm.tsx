@@ -1,21 +1,33 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { signIn } from "next-auth/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { GoogleSignInButton } from "@/components/admin/GoogleSignInButton";
+import { ApiError, signInWithGoogle } from "@/lib/api-client";
+import { loginErrorForCode, loginErrorMessage } from "@/lib/auth-errors";
+import { useSignedIn } from "@/lib/use-signed-in";
 
-export function AdminLoginForm({ initialError, configured }: Readonly<{ initialError: string; configured: boolean }>) {
-  const [error, setError] = useState(initialError);
+const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+const configured = Boolean(clientId && process.env.NEXT_PUBLIC_APPS_SCRIPT_URL);
+
+export function AdminLoginForm() {
+  const router = useRouter();
+  const signedIn = useSignedIn();
+  const redirectError = loginErrorMessage(useSearchParams().get("error"));
+  const [failure, setFailure] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const error = configured ? failure ?? redirectError : loginErrorForCode("AUTH_NOT_CONFIGURED");
 
-  async function submit() {
-    setError("");
+  useEffect(() => { if (signedIn) router.replace("/admin/dashboard"); }, [signedIn, router]);
+
+  async function submit(credential: string) {
+    setFailure("");
     setBusy(true);
     try {
-      await signIn("google", { redirectTo: "/admin/dashboard" });
-    } catch {
-      setError("Google sign-in could not be started. Please try again.");
-    } finally {
+      await signInWithGoogle(credential);
+    } catch (error) {
+      setFailure(loginErrorForCode(error instanceof ApiError ? error.code : undefined));
       setBusy(false);
     }
   }
@@ -28,9 +40,10 @@ export function AdminLoginForm({ initialError, configured }: Readonly<{ initialE
         <p className="admin-login-description mt-2 text-sm text-stone-600">Use a Google account approved by the Akesha Super Admin.</p>
         <div className="mt-7 space-y-5">
           {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-          <button type="button" onClick={() => void submit()} disabled={busy || !configured} className="w-full rounded-md bg-[var(--brand)] px-4 py-3 font-medium text-white disabled:opacity-60">
-            {busy ? "Opening Google…" : "Continue with Google"}
-          </button>
+          {(busy || signedIn) && <p role="status" className="text-sm text-stone-600">Signing in…</p>}
+          {configured && <div hidden={busy || Boolean(signedIn)}>
+            <GoogleSignInButton clientId={clientId} onCredential={(credential) => void submit(credential)} onUnavailable={() => setFailure("Google sign-in could not be loaded. Check your connection or ad blocker, then reload the page.")} />
+          </div>}
         </div>
       </section>
     </main>

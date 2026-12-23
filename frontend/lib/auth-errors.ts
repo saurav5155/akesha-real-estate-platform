@@ -4,7 +4,7 @@ const messages = {
   AdminInactive: "This administrator account is inactive. Ask the Super Admin to reactivate it.",
   BackendUnavailable: "The administrator service is temporarily unavailable. Please try again in a few minutes.",
   AuthConfiguration: "Administrator sign-in isn't fully configured. Please contact the site owner.",
-  AccessDenied: "This Google account doesn't have administrator access.",
+  SessionEnded: "Your session has ended. Please sign in again.",
   SignInFailed: "Sign-in couldn't be completed. Please try again.",
 } as const;
 
@@ -17,21 +17,24 @@ const byCode: Record<string, LoginError> = {
   BACKEND_UNAVAILABLE: "BackendUnavailable",
   INTERNAL_ERROR: "BackendUnavailable",
   BACKEND_NOT_CONFIGURED: "AuthConfiguration",
-  GATEWAY_NOT_CONFIGURED: "AuthConfiguration",
-  GATEWAY_REJECTED: "AuthConfiguration",
   AUTH_NOT_CONFIGURED: "AuthConfiguration",
-  ACCESS_DENIED: "AccessDenied",
+  SIGN_IN_REQUIRED: "SessionEnded",
 };
 
-export function loginErrorPath(code?: string) {
-  return `/admin/login?error=${(code && Object.hasOwn(byCode, code) && byCode[code]) || "SignInFailed"}`;
+function errorFor(code?: string): LoginError {
+  return (code && Object.hasOwn(byCode, code) && byCode[code]) || "SignInFailed";
 }
 
-/** Turns the login page's untrusted `error` parameter into fixed text. Handles Auth.js's own error names too. */
-export function loginErrorMessage(error: string | undefined, configured: boolean) {
-  if (!configured) return messages.AuthConfiguration;
+export function loginErrorPath(code?: string) {
+  return `/admin/login?error=${errorFor(code)}`;
+}
+
+export function loginErrorForCode(code?: string) {
+  return messages[errorFor(code)];
+}
+
+/** Turns the login page's untrusted `error` parameter into fixed text. */
+export function loginErrorMessage(error: string | null | undefined) {
   if (!error) return "";
-  if (error === "OAuthCallbackError") return messages.InvalidGoogleLogin;
-  // Auth.js reports any internal failure as "Configuration", including an expired sign-in attempt.
   return Object.hasOwn(messages, error) ? messages[error as LoginError] : messages.SignInFailed;
 }

@@ -1,0 +1,70 @@
+name: Deploy website to GitHub Pages
+
+# Builds the static site and publishes the files to the gh-pages branch.
+# In Settings > Pages, set the source to "Deploy from a branch", gh-pages, / (root).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "google-apps-script/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      # Public values, set in Settings > Secrets and variables > Actions > Variables. This workflow needs no secrets.
+      NEXT_PUBLIC_APPS_SCRIPT_URL: ${{ vars.NEXT_PUBLIC_APPS_SCRIPT_URL }}
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+      # For a custom domain: use its address here, make the base path empty, and add a CNAME file to frontend/public.
+      NEXT_PUBLIC_SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check settings
+        run: |
+          for name in NEXT_PUBLIC_APPS_SCRIPT_URL NEXT_PUBLIC_GOOGLE_CLIENT_ID; do
+            if [ -z "${!name}" ]; then echo "::error::Add the repository variable $name"; exit 1; fi
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npm run check:static
+      - name: Publish to gh-pages
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd out
+          # Without this file GitHub skips folders starting with an underscore, such as _next.
+          touch .nojekyll
+          git init --quiet --initial-branch=gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add --all
+          git commit --quiet --message "Deploy ${GITHUB_SHA}"
+          # gh-pages only ever holds the latest generated files, so it is replaced each time.
+          git push --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

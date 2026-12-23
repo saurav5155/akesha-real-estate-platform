@@ -60,7 +60,7 @@ export function PropertyEditor({ propertyId }: Props) {
       });
       setProperty(saved);
       // Keeps this editor open, so chosen files can upload, while a refresh still opens the saved property.
-      if (!savedId) window.history.replaceState(null, "", `/admin/property?id=${saved.id}`);
+      if (!savedId) window.history.replaceState(null, "", `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/admin/property/?id=${saved.id}`);
       await uploadQueued(saved.id);
     } catch (saveError) { setError(saveError instanceof Error ? saveError.message : "Could not save property."); }
     finally { setBusy(false); }

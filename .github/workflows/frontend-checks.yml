@@ -1,12 +1,7 @@
 name: Frontend validation
 
+# Runs on pull requests. deploy-pages.yml repeats these checks on main before publishing.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "frontend/**"
-      - "google-apps-script/**"
-      - ".github/workflows/frontend-checks.yml"
   pull_request:
     paths:
       - "frontend/**"
@@ -23,11 +18,9 @@ jobs:
       run:
         working-directory: frontend
     env:
-      AUTH_SECRET: "ci-only-secret-not-for-deployment"
-      AUTH_GOOGLE_ID: "ci-client-id"
-      AUTH_GOOGLE_SECRET: "ci-client-secret"
-      GOOGLE_APPS_SCRIPT_URL: "https://script.google.com/macros/s/ci/exec"
-      GATEWAY_HMAC_SECRET: "ci-only-gateway-secret"
+      NEXT_PUBLIC_APPS_SCRIPT_URL: "https://script.google.com/macros/s/ci/exec"
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: "ci-client-id"
+      NEXT_PUBLIC_BASE_PATH: "/ci"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,3 +36,4 @@ jobs:
         working-directory: .
         run: set -e; for file in google-apps-script/*.gs; do node --check < "$file"; done
       - run: npm run build
+      - run: npm run check:static

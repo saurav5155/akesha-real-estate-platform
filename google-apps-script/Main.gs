@@ -2,57 +2,51 @@ function doGet(e){
   try {
     const request={method:"GET",path:(e.parameter.path||"/health"),query:e.parameter,body:{}};
     if(request.path==="/health") return json_({ok:true,service:"akesha-google-backend"});
-    if(!PUBLIC_READS.has(routeKey_("GET",request.path))) fail_("Use the authenticated application gateway",401);
-    return json_(handle_(request,null));
+    if(!PUBLIC_READS.has(routeKey_("GET",request.path))) fail_("Administrator sign-in required",401,"SIGN_IN_REQUIRED");
+    return json_(cachedPublic_(request));
   } catch(err){ console.error("public request failed",String(err.message||err)); return json_(publicError_(err),err.status||500); }
 }
 function doPost(e){
   try {
     const raw=e.postData&&e.postData.contents||"";
     if(raw.length>1000000) fail_("Request is too large",413);
-    const envelope=JSON.parse(raw);
-    verifyGateway_(envelope,raw);
-    const request=envelope.request||{};
-    const actor=authorize_(request,envelope.actorEmail||"");
-    rateLimit_(routeKey_(request.method,request.path),request.path.startsWith("/admin/")?300:120);
-    const result=actor===null&&String(request.method).toUpperCase()==="GET"?cachedPublic_(request):handle_(request,actor);
+    const envelope=parseEnvelope_(raw),request=envelope.request,key=routeKey_(request.method,request.path);
+    if(key==="POST /auth/google") return json_(signIn_(request.body));
+    if(key==="POST /auth/logout") return json_(endSession_(envelope.session));
+    if(PUBLIC_FORMS.has(key)) checkPublicForm_(raw,request.body);
+    const actor=authorize_(request,envelope.session);
+    rateLimit_(key,PUBLIC_FORMS.has(key)?15:request.path.startsWith("/admin/")?300:120);
+    const result=actor===null&&request.method==="GET"?cachedPublic_(request):handle_(request,actor);
     return json_(result,200);
   } catch(err){
-    console.error("gateway request failed",String(err.message||err));
+    console.error("request failed",String(err.message||err));
     return json_(publicError_(err),err.status||500);
   }
 }
-function verifyGateway_(env,raw){
-  const secret=PropertiesService.getScriptProperties().getProperty("GATEWAY_HMAC_SECRET");
-  if(!secret) fail_("Gateway authentication is not configured",503,"GATEWAY_NOT_CONFIGURED");
-  const ts=Number(env.timestamp), nonce=String(env.nonce||""), sig=String(env.signature||"");
-  if(!ts||Math.abs(Date.now()-ts)>300000||nonce.length<16) fail_("Expired or invalid request",401,"GATEWAY_REJECTED");
-  const cache=CacheService.getScriptCache(), key="nonce:"+nonce;
-  if(cache.get(key)) fail_("Request replay rejected",401,"GATEWAY_REJECTED");
-  const signed=JSON.stringify({request:env.request,actorEmail:env.actorEmail||""});
-  // The charset must be explicit so it matches the UTF-8 signature created by Next.js.
-  const expected=Utilities.base64Encode(Utilities.computeHmacSha256Signature(ts+"."+nonce+"."+signed,secret,Utilities.Charset.UTF_8));
-  if(!constantTimeEqual_(expected,sig)) fail_("Invalid gateway signature",401,"GATEWAY_REJECTED");
-  cache.put(key,"1",600);
+function parseEnvelope_(raw){
+  let envelope=null;
+  try { envelope=JSON.parse(raw); } catch(err){}
+  const r=envelope&&envelope.request;
+  if(!r||typeof r!=="object") fail_("Invalid request");
+  const object=v=>v&&typeof v==="object"?v:{};
+  return {session:envelope.session,request:{method:String(r.method||"").toUpperCase(),path:String(r.path||""),query:object(r.query),body:object(r.body)}};
 }
-function constantTimeEqual_(a,b){ if(a.length!==b.length)return false;let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0; }
+// Anyone can post these forms, so keep them small and refuse bots that fill in the hidden field.
+function checkPublicForm_(raw,b){ if(raw.length>30000)fail_("Request is too large",413); if(b.contactUrl)fail_("The form could not be accepted"); }
 function rateLimit_(route,limit){const bucket=Math.floor(Date.now()/60000),key="rl:"+route+":"+bucket,cache=CacheService.getScriptCache(),n=Number(cache.get(key)||0)+1;if(n>limit)fail_("Request limit reached. Please retry shortly.",429);cache.put(key,String(n),90);}
-function cachedPublic_(request){const cache=CacheService.getScriptCache(),digest=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(request),Utilities.Charset.UTF_8)).slice(0,40),key="public:"+digest,hit=cache.get(key);if(hit)return JSON.parse(hit);const value=handle_(request,null),encoded=JSON.stringify(value);if(encoded.length<90000)cache.put(key,encoded,30);return value;}
-function authorize_(request,email){
+function cachedPublic_(request){const cache=CacheService.getScriptCache(),digest=Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(request),Utilities.Charset.UTF_8)).slice(0,40),key="public:"+digest,hit=cache.get(key);if(hit)return JSON.parse(hit);const value=handle_(request,null),encoded=JSON.stringify(value);try{cache.put(key,encoded,30);}catch(err){/* larger than one cache entry */}return value;}
+function authorize_(request,session){
   const key=routeKey_(request.method,request.path);
-  if(PUBLIC_READS.has(key)||["POST /enquiries","POST /listing-requests"].includes(key)) return null;
-  if(!email) fail_("Administrator sign-in required",401);
-  const matches=rows_("AdminUsers").filter(r=>String(r.email).toLowerCase()===email.toLowerCase());
-  if(!matches.length) fail_("Administrator is not registered",403,"ADMIN_NOT_REGISTERED");
-  const admin=matches.find(r=>r.status==="ACTIVE");
-  if(!admin) fail_("Administrator is not active",403,"ADMIN_INACTIVE");
-  if(key==="POST /auth/authorize") return admin;
+  if(PUBLIC_READS.has(key)||PUBLIC_FORMS.has(key)) return null;
+  const email=sessionEmail_(session);
+  if(!email) fail_("Administrator sign-in required",401,"SIGN_IN_REQUIRED");
+  const admin=activeAdmin_(email);
   if((request.path.startsWith("/admin/users")||request.path==="/admin/website-settings"||String(request.method).toUpperCase()==="DELETE")&&admin.role!==ADMIN_ROLES.SUPER_ADMIN) fail_("Super Admin access required",403);
   return admin;
 }
 function handle_(r,actor){
   const m=String(r.method||"GET").toUpperCase(), p=String(r.path||"/"), q=r.query||{}, b=r.body||{};
-  if(m==="POST"&&p==="/auth/authorize") return adminPublic_(actor,b.touch===true);
+  if(m==="POST"&&p==="/auth/session") return adminPublic_(actor,false);
   if(m==="GET"&&p==="/categories"){const properties=rows_("Properties");return rows_("Categories").filter(x=>x.status==="ACTIVE").map(c=>categoryDto_(c,properties));}
   if(m==="GET"&&p.startsWith("/categories/")){const c=findBy_("Categories","slug",decodeURIComponent(p.split("/").pop()));if(!c||c.status!=="ACTIVE")fail_("Category not found",404);return categoryDto_(c);}
   if(m==="GET"&&p==="/website-settings/public") return {settings:settings_()};

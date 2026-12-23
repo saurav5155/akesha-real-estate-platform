@@ -1,6 +1,6 @@
 # Akesha Real Estate
 
-Responsive property listing and management application for Akesha Real Estate, Patna. The approved target uses Next.js, Auth.js Google OAuth, a signed server-to-server Apps Script gateway, private Google Sheets, and ImageKit. The previous Spring Boot/PostgreSQL runtime remains available during migration and rollback.
+Responsive property listing and management application for Akesha Real Estate, Patna. The site is a static Next.js export on GitHub Pages. It uses Google sign-in, an Apps Script backend, a private Google Sheet, and ImageKit, and contains no secrets. The previous Spring Boot/PostgreSQL runtime remains available during migration and rollback.
 
 Migration setup: [docs/GOOGLE_BACKEND_SETUP.md](docs/GOOGLE_BACKEND_SETUP.md). Current implementation limits and external setup still required: [docs/MIGRATION_STATUS.md](docs/MIGRATION_STATUS.md).
 
@@ -60,9 +60,9 @@ Set `MAX_IMAGES_PER_PROPERTY`, `MAX_VIDEOS_PER_PROPERTY`, `MAX_IMAGE_SIZE_BYTES`
 
 Production preparation and the current deployment boundary are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Docker Compose runs the full local stack; the production owner must provide hosted database, domain and secret-store access before a live deployment.
 
-## Previous GitHub Pages deployment
+## GitHub Pages deployment
 
-The prior static Pages build remains available until a new Vercel project is configured. The new Auth.js and Apps Script routes require a Next.js server and cannot be deployed as a static Pages export. The current GitHub Actions workflow now validates the app only; it does not change the production site.
+A push to `main` runs `.github/workflows/deploy-pages.yml`, which tests and builds the site, checks the files for secrets, and publishes them to the `gh-pages` branch. Setup steps are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). To run the site locally, use `./start-local.ps1`.
 
 ## Runtime notes
 

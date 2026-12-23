@@ -37,7 +37,7 @@ export default function PropertiesPage() {
 
   const activeCategory = categories?.find((category) => category.slug === categorySlug);
   const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
-  const listingHref = (params: URLSearchParams) => `${basePath}/properties?${params.toString()}`;
+  const listingHref = (params: URLSearchParams) => `${basePath}/properties/?${params.toString()}`;
   const pageHref = (nextPage: number) => listingHref(new URLSearchParams({ ...(categorySlug ? { categorySlug } : {}), ...(location ? { location } : {}), ...(minPrice ? { minPrice } : {}), ...(maxPrice ? { maxPrice } : {}), ...(offerType ? { offerType } : {}), page: String(nextPage) }));
   function applyFilters(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const params = new URLSearchParams(); if (categorySlug) params.set("categorySlug", categorySlug); if (location.trim()) params.set("location", location.trim()); if (minPrice) params.set("minPrice", minPrice); if (maxPrice) params.set("maxPrice", maxPrice); if (offerType) params.set("offerType", offerType); window.location.assign(listingHref(params)); }
   function chooseCategory(value: string) { setCategorySlug(value); const params = new URLSearchParams(); if (value) params.set("categorySlug", value); if (location) params.set("location", location); if (minPrice) params.set("minPrice", minPrice); if (maxPrice) params.set("maxPrice", maxPrice); if (offerType) params.set("offerType", offerType); window.location.assign(listingHref(params)); }
